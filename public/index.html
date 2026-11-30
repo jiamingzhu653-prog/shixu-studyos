@@ -38,47 +38,34 @@
 
   <!-- Main App Shell -->
   <div id="app-shell" class="app-shell">
+    <div class="ambient-top-glow" aria-hidden="true"></div>
 
-    <!-- Collapsing iOS Frosted Top Navigation Bar -->
+    <!-- Collapsing iOS Frosted Top Navigation Bar (v21 Clean 2-Slot Architecture) -->
     <header id="top-nav" class="top-nav">
       <div class="top-nav-inner">
-        <button id="nav-user-btn" class="nav-user-chip" aria-label="账号设置">
+        <button id="nav-user-btn" class="nav-user-chip" aria-label="账号与同步">
           <span id="nav-avatar" class="avatar-dot">我</span>
           <span id="nav-username" class="nav-username">开始使用</span>
         </button>
 
         <span id="nav-compact-title" class="nav-compact-title">今日学习</span>
 
+        <!-- Cross-tab Dynamic Island Live Focus Pill (visible only while focus timer runs) -->
+        <button id="live-focus-island" class="live-focus-island hidden" type="button" data-action="open-focus" aria-label="展开正在运行的专注计时">
+          <span class="live-focus-pulse"></span>
+          <span id="live-focus-island-label" class="live-focus-island-label">专注</span>
+          <span id="live-focus-island-clock" class="live-focus-island-clock tabular">25:00</span>
+        </button>
+
         <div class="nav-actions">
-          <button id="nav-style-btn" class="icon-btn" title="切换主题风格（苹果 / 凯蒂 / 修仙）" aria-label="切换主题风格">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
-              <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
-              <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>
-              <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
-              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9Z"/>
-            </svg>
+          <button id="nav-focus-btn" class="nav-focus-pill" title="开启专注计时" aria-label="开启专注计时">
+            <span class="nav-focus-dot" id="nav-focus-dot"></span>
+            <span id="nav-focus-label" class="tabular">专注</span>
           </button>
-          <button id="nav-focus-btn" class="icon-btn" title="开启专注计时" aria-label="开启专注计时">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="13" r="8"/>
-              <path d="M12 9v4l2.5 1.5"/>
-              <path d="M9 2h6"/>
-            </svg>
-          </button>
-          <button id="nav-theme-btn" class="icon-btn" title="切换浅色或深色外观" aria-label="切换外观">
-            <svg id="theme-icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="4"/>
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
-            </svg>
-            <svg id="theme-icon-moon" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-            </svg>
-          </button>
-          <button id="nav-settings-btn" class="icon-btn" title="设置与偏好中心" aria-label="设置与偏好中心">
+          <button id="nav-settings-btn" class="icon-btn" title="设置与偏好中心（外观 / 皮肤 / 动效 / 账号）" aria-label="设置与偏好中心">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="3"/>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
             </svg>
           </button>
         </div>
@@ -92,69 +79,101 @@
       </div>
     </main>
 
-    <!-- Floating Action Button (contextual on Today / Exams) -->
-    <button id="fab-add" class="fab-add" aria-label="新建">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-        <path d="M12 5v14M5 12h14"/>
-      </svg>
-    </button>
-
-    <!-- iOS Frosted Glass Bottom Tab Bar -->
-    <nav class="tab-bar" aria-label="主导航">
-      <button class="tab-item is-active" data-tab="today" id="tab-btn-today">
-        <span class="tab-icon">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="4" width="18" height="17" rx="4"/>
-            <path d="M8 2v4M16 2v4M3 10h18"/>
-            <path d="M9 15.2l2 2 4-4.2"/>
-          </svg>
+    <!-- Quick-Create Glass Popover Backdrop & Menu (Morphs from + Orb) -->
+    <div id="quick-create-backdrop" class="quick-create-backdrop hidden" aria-hidden="true"></div>
+    <div id="quick-create-popover" class="quick-create-popover" role="menu" aria-label="极速创建" aria-hidden="true">
+      <div class="qc-head">极速创建</div>
+      <button type="button" class="qc-item" data-action="qc-add-task" role="menuitem">
+        <span class="qc-icon" style="background:var(--accent);">✓</span>
+        <span class="qc-text">
+          <span class="qc-title">新建每日任务</span>
+          <span class="qc-sub">计入今日目标清单</span>
         </span>
-        <span class="tab-label">今日</span>
       </button>
-
-      <button class="tab-item" data-tab="mistakes" id="tab-btn-mistakes">
-        <span class="tab-icon">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>
-            <path d="M9 7.5h6M9 11.5h4"/>
-          </svg>
+      <button type="button" class="qc-item" data-action="qc-add-wq" role="menuitem">
+        <span class="qc-icon" style="background:var(--orange);">错</span>
+        <span class="qc-text">
+          <span class="qc-title">极速录错题</span>
+          <span class="qc-sub">明日提醒 · 勾选即删</span>
         </span>
-        <span class="tab-label">错题本</span>
       </button>
-
-      <button class="tab-item" data-tab="groups" id="tab-btn-groups">
-        <span class="tab-icon">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-            <circle cx="9" cy="7" r="4"/>
-            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-          </svg>
+      <button type="button" class="qc-item" data-action="qc-add-kp" role="menuitem">
+        <span class="qc-icon" style="background:#6E56CF;">知</span>
+        <span class="qc-text">
+          <span class="qc-title">录错误知识点</span>
+          <span class="qc-sub">入独立遗忘曲线队列</span>
         </span>
-        <span class="tab-label">小组</span>
       </button>
-
-      <button class="tab-item" data-tab="exams" id="tab-btn-exams">
-        <span class="tab-icon">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9"/>
-            <path d="M12 7v5l3.2 2.2"/>
-          </svg>
+      <button type="button" class="qc-item" data-action="qc-focus" role="menuitem">
+        <span class="qc-icon" style="background:var(--green);">▶</span>
+        <span class="qc-text">
+          <span class="qc-title">开启专注番茄钟</span>
+          <span class="qc-sub">顶部灵动岛实时伴随</span>
         </span>
-        <span class="tab-label">倒计时</span>
       </button>
+      <div class="qc-divider"></div>
+      <div class="qc-foot-row">
+        <button type="button" class="qc-mini-btn" data-action="qc-add-exam">+ 目标倒计时</button>
+        <button type="button" class="qc-mini-btn" data-action="qc-manage-cats">管理分类</button>
+      </div>
+    </div>
 
-      <button class="tab-item" data-tab="desktop" id="tab-btn-desktop">
-        <span class="tab-icon">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="6" y="2.5" width="12" height="19" rx="3"/>
-            <path d="M10.5 18.5h3"/>
-            <rect x="8.5" y="6" width="7" height="4.5" rx="1.2"/>
-          </svg>
-        </span>
-        <span class="tab-label">桌面</span>
+    <!-- iOS 26 Liquid Glass Floating Dual-Island Bottom Bar -->
+    <div id="liquid-dock-wrap" class="liquid-dock-wrap hidden">
+      <nav class="tab-bar liquid-pill-nav" aria-label="主导航">
+        <div id="tab-liquid-indicator" class="tab-liquid-indicator" aria-hidden="true"></div>
+
+        <button class="tab-item is-active" data-tab="today" id="tab-btn-today">
+          <span class="tab-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="17" rx="4"/>
+              <path d="M8 2v4M16 2v4M3 10h18"/>
+              <path d="M9 15.2l2 2 4-4.2"/>
+            </svg>
+          </span>
+          <span class="tab-label">今日</span>
+        </button>
+
+        <button class="tab-item" data-tab="mistakes" id="tab-btn-mistakes">
+          <span class="tab-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>
+              <path d="M9 7.5h6M9 11.5h4"/>
+            </svg>
+          </span>
+          <span class="tab-label">错题本</span>
+        </button>
+
+        <button class="tab-item" data-tab="groups" id="tab-btn-groups">
+          <span class="tab-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </span>
+          <span class="tab-label">小组</span>
+        </button>
+
+        <button class="tab-item" data-tab="exams" id="tab-btn-exams">
+          <span class="tab-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 7v5l3.2 2.2"/>
+            </svg>
+          </span>
+          <span class="tab-label">倒计时</span>
+        </button>
+      </nav>
+
+      <!-- Detached Liquid Glass + Action Orb -->
+      <button id="fab-add" class="fab-add liquid-add-orb" type="button" aria-label="极速创建" aria-expanded="false">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.45" stroke-linecap="round">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
       </button>
-    </nav>
+    </div>
   </div>
 
   <!-- Native Document-Flow iOS Full-Page Form Modal (Zero fixed-keyboard conflict on iOS Safari) -->

@@ -599,7 +599,9 @@
     introSubtitle: '',
     themeMode: safeStorageGet('shixu_theme') || 'auto', // 'light' | 'dark' | 'auto'
     defaultMistakeKind: 'knowledge_point', // 'wrong_question' | 'knowledge_point'
-    defaultFocusMin: 25
+    defaultFocusMin: 25,
+    springMotion: true,
+    heroCompact: false
   };
 
   function loadUserPrefs() {
@@ -612,15 +614,22 @@
         introSubtitle: typeof p.introSubtitle === 'string' ? p.introSubtitle.slice(0, 32) : '',
         themeMode: ['light', 'dark', 'auto'].includes(p.themeMode) ? p.themeMode : DEFAULT_USER_PREFS.themeMode,
         defaultMistakeKind: p.defaultMistakeKind === 'wrong_question' ? 'wrong_question' : 'knowledge_point',
-        defaultFocusMin: [15, 25, 45, 60].includes(Number(p.defaultFocusMin)) ? Number(p.defaultFocusMin) : 25
+        defaultFocusMin: [15, 25, 45, 60].includes(Number(p.defaultFocusMin)) ? Number(p.defaultFocusMin) : 25,
+        springMotion: p.springMotion !== false,
+        heroCompact: Boolean(p.heroCompact)
       };
     } catch {
       return { ...DEFAULT_USER_PREFS };
     }
   }
 
+  function applyMotionPreference(enabled) {
+    document.documentElement.classList.toggle('reduce-motion', !enabled);
+  }
+
   function saveUserPrefs(patch = {}) {
     state.prefs = { ...state.prefs, ...patch };
+    applyMotionPreference(state.prefs.springMotion !== false);
     try {
       safeStorageSet(USER_PREFS_KEY, JSON.stringify(state.prefs));
       idbSet('userPrefs', state.prefs);
@@ -629,10 +638,13 @@
   }
 
   const initialPrefs = loadUserPrefs();
+  applyMotionPreference(initialPrefs.springMotion !== false);
   function resolveEffectiveTheme(mode) {
     if (mode === 'light' || mode === 'dark') return mode;
     return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
+
+  const TAB_ORDER = ['today', 'mistakes', 'groups', 'exams'];
 
   const state = {
     mode: 'auto', // 'server' | 'supabase' | 'local'
@@ -645,6 +657,9 @@
     stylePack: STYLE_PACKS[safeStorageGet('shixu_style_pack')] ? safeStorageGet('shixu_style_pack') : 'apple',
     theme: resolveEffectiveTheme(initialPrefs.themeMode),
     activeTab: 'today',
+    lastTabIndex: 0,
+    navDirection: 'right',
+    quickCreateOpen: false,
     taskFilter: 'all', // 'all' | 'review' | 'todo'
     mistakeKindFilter: 'all', // 'all' | 'wrong_question' | 'knowledge_point'
     mistakeFilter: 'all', // 'all' | 'due' | 'weak' | 'reviewing' | 'mastered'
@@ -699,6 +714,15 @@
   const compactTitle = document.getElementById('nav-compact-title');
   const navAvatar = document.getElementById('nav-avatar');
   const navUsername = document.getElementById('nav-username');
+  const navFocusBtn = document.getElementById('nav-focus-btn');
+  const navFocusLabel = document.getElementById('nav-focus-label');
+  const liveFocusIsland = document.getElementById('live-focus-island');
+  const liveFocusIslandLabel = document.getElementById('live-focus-island-label');
+  const liveFocusIslandClock = document.getElementById('live-focus-island-clock');
+  const liquidDockWrap = document.getElementById('liquid-dock-wrap');
+  const tabLiquidIndicator = document.getElementById('tab-liquid-indicator');
+  const quickCreatePopover = document.getElementById('quick-create-popover');
+  const quickCreateBackdrop = document.getElementById('quick-create-backdrop');
   const fabAdd = document.getElementById('fab-add');
   const hudPill = document.getElementById('hud-pill');
   const hudDot = document.getElementById('hud-dot');
@@ -3185,6 +3209,59 @@ Script.complete();`;
     state.scriptableCode = buildLocalScriptableCode();
   }
 
+  function syncFocusNavChrome() {
+    const f = state.focus;
+    const running = Boolean(f && f.running && state.data && state.data.user);
+    const remStr = formatTimer(getFocusRemainingSec());
+    if (navFocusBtn) {
+      navFocusBtn.classList.toggle('is-running', running);
+      navFocusBtn.classList.toggle('hidden', !(state.data && state.data.user));
+    }
+    if (navFocusLabel) {
+      navFocusLabel.textContent = running ? remStr : '专注';
+    }
+    if (liveFocusIsland) {
+      liveFocusIsland.classList.toggle('hidden', !running);
+      if (liveFocusIslandLabel) liveFocusIslandLabel.textContent = f.label || '专注学习';
+      if (liveFocusIslandClock) liveFocusIslandClock.textContent = remStr;
+    }
+    if (topNav) {
+      topNav.classList.toggle('has-live-island', running);
+    }
+  }
+
+  function closeQuickCreateMenu() {
+    state.quickCreateOpen = false;
+    if (fabAdd) {
+      fabAdd.classList.remove('is-open');
+      fabAdd.setAttribute('aria-expanded', 'false');
+    }
+    if (quickCreatePopover) {
+      quickCreatePopover.classList.remove('is-open');
+      quickCreatePopover.setAttribute('aria-hidden', 'true');
+    }
+    if (quickCreateBackdrop) quickCreateBackdrop.classList.add('hidden');
+  }
+
+  function openQuickCreateMenu() {
+    if (!state.data || !state.data.user) return;
+    state.quickCreateOpen = true;
+    if (fabAdd) {
+      fabAdd.classList.add('is-open');
+      fabAdd.setAttribute('aria-expanded', 'true');
+    }
+    if (quickCreatePopover) {
+      quickCreatePopover.classList.add('is-open');
+      quickCreatePopover.setAttribute('aria-hidden', 'false');
+    }
+    if (quickCreateBackdrop) quickCreateBackdrop.classList.remove('hidden');
+  }
+
+  function toggleQuickCreateMenu() {
+    if (state.quickCreateOpen) closeQuickCreateMenu();
+    else openQuickCreateMenu();
+  }
+
   function syncHeader() {
     const u = state.data && state.data.user;
     if (u) {
@@ -3201,10 +3278,10 @@ Script.complete();`;
     compactTitle.textContent = u
       ? (state.activeTab === 'today' ? getRelativeDayTitle(state.selectedDate) : (compactMap[state.activeTab] || TAB_TITLES[state.activeTab] || '时序'))
       : '时序';
-    const showFab = Boolean(u) && (state.activeTab === 'today' || state.activeTab === 'mistakes' || state.activeTab === 'exams');
-    fabAdd.classList.toggle('is-hidden', !showFab);
-    const tabBar = document.querySelector('.tab-bar');
-    if (tabBar) tabBar.classList.toggle('hidden', !u);
+    if (liquidDockWrap) liquidDockWrap.classList.toggle('hidden', !u);
+    if (fabAdd) fabAdd.classList.toggle('is-hidden', !u);
+    if (!u) closeQuickCreateMenu();
+    syncFocusNavChrome();
   }
 
   // =========================================================================
@@ -3357,9 +3434,14 @@ Script.complete();`;
     const savedScroll = modalOpen ? savedPageScrollY : (window.scrollY || 0);
     if (animate && !modalOpen && typeof viewContainer.animate === 'function') {
       try {
+        const useSpring = state.prefs && state.prefs.springMotion !== false;
+        const dx = useSpring ? (state.navDirection === 'left' ? '-16px' : '16px') : '0px';
         viewContainer.animate(
-          [{ opacity: 0.45, transform: 'translateY(6px)' }, { opacity: 1, transform: 'translateY(0)' }],
-          { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          [
+            { opacity: 0.25, transform: `translate3d(${dx}, 4px, 0) scale(0.992)` },
+            { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }
+          ],
+          { duration: useSpring ? 290 : 140, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
         );
       } catch {}
     }
@@ -3708,12 +3790,28 @@ Script.complete();`;
         </div>
       </div>
 
-      ${pinned ? `
+      ${pinned ? (state.prefs.heroCompact ? `
+        <section class="hero-countdown is-compact" data-action="goto-exams" style="cursor:pointer;">
+          <div class="hero-compact-row">
+            <div class="hero-compact-left">
+              <span class="hero-compact-tag">${esc(pinned.tag)}</span>
+              <span class="hero-compact-name">${esc(pinned.name)}</span>
+            </div>
+            <div class="hero-compact-right">
+              <span class="hero-compact-days tabular">${pinned.daysLeft}<span style="font-size:11px;font-weight:600;margin-left:2px;opacity:0.9;">天</span></span>
+              <button type="button" class="hero-collapse-btn" data-action="toggle-hero-compact" aria-label="展开倒计时卡片">展开 ▾</button>
+            </div>
+          </div>
+        </section>
+      ` : `
         <section class="hero-countdown" data-action="goto-exams" style="cursor:pointer;">
           ${getHeroThemeMotifSVG()}
           <div class="hero-top">
             <span>${esc(pinned.tag)}</span>
-            <span class="hero-target-date">${esc(pinned.targetDate)}</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="hero-target-date">${esc(pinned.targetDate)}</span>
+              <button type="button" class="hero-collapse-btn" data-action="toggle-hero-compact" aria-label="收折为精简条">收折 ▴</button>
+            </div>
           </div>
           <h2 class="hero-exam-name">${esc(pinned.name)}</h2>
           <div class="hero-metrics">
@@ -3730,7 +3828,7 @@ Script.complete();`;
             <div class="hero-bar-fill" style="width:${pinned.progress}%"></div>
           </div>
         </section>
-      ` : `
+      `) : `
         <section class="card card-padded" style="text-align:center;padding:20px 18px;">
           <div style="font-size:15px;font-weight:700;">${esc(p.countdownEmptyTitle)}</div>
           <p style="font-size:12px;color:var(--text-secondary);margin:5px 0 12px;">${esc(p.countdownEmptyDesc)}</p>
@@ -3768,24 +3866,26 @@ Script.complete();`;
 
       <div class="section-header">
         <h2 class="section-title">${formatDateCN(sel)} · ${esc(p.taskSeqLabel)}</h2>
-        <div style="display:flex;align-items:center;gap:10px;">
-          <button type="button" class="section-action" style="color:var(--text-secondary);" data-action="open-manage-categories">${esc(p.manageCatsBtn)}</button>
-          <button type="button" class="section-action" style="color:var(--orange);" data-action="open-add-review">${esc(p.addReviewBtn)}</button>
-          <button type="button" class="section-action" data-action="open-add-task">${esc(p.addTaskBtn)}</button>
-        </div>
+        <button type="button" class="section-action" style="color:var(--text-secondary);" data-action="open-manage-categories">${esc(p.manageCatsBtn)}</button>
       </div>
 
-      <div class="task-filter-bar">
-        <div class="segmented-control">
-          <button type="button" class="seg-btn ${state.taskFilter === 'all' ? 'is-active' : ''}" data-action="set-task-filter" data-filter="all">全部 (${dayStats.total})</button>
-          <button type="button" class="seg-btn ${state.taskFilter === 'review' ? 'is-active' : ''}" data-action="set-task-filter" data-filter="review">错题订正 (${dayWrongQCount})</button>
-          <button type="button" class="seg-btn ${state.taskFilter === 'todo' ? 'is-active' : ''}" data-action="set-task-filter" data-filter="todo">待完成 (${dayTodoCount})</button>
-        </div>
-        <button type="button" class="review-notebook-btn" data-action="open-review-notebook">
-          <span>${esc(p.reviewNotebook)}</span>
-          <span class="tabular">${allReviewTasks.length}</span>
-        </button>
-      </div>
+      ${(() => {
+        const filterIdx = state.taskFilter === 'review' ? 1 : (state.taskFilter === 'todo' ? 2 : 0);
+        return `
+          <div class="task-filter-bar">
+            <div class="spring-seg" style="--seg-count:3;--seg-idx:${filterIdx};flex:1;">
+              <div class="spring-seg-thumb" aria-hidden="true"></div>
+              <button type="button" class="seg-btn ${state.taskFilter === 'all' ? 'is-active' : ''}" data-action="set-task-filter" data-filter="all">全部 (${dayStats.total})</button>
+              <button type="button" class="seg-btn ${state.taskFilter === 'review' ? 'is-active' : ''}" data-action="set-task-filter" data-filter="review">错题订正 (${dayWrongQCount})</button>
+              <button type="button" class="seg-btn ${state.taskFilter === 'todo' ? 'is-active' : ''}" data-action="set-task-filter" data-filter="todo">待完成 (${dayTodoCount})</button>
+            </div>
+            <button type="button" class="review-notebook-btn" data-action="open-review-notebook">
+              <span>${esc(p.reviewNotebook)}</span>
+              <span class="tabular">${allReviewTasks.length}</span>
+            </button>
+          </div>
+        `;
+      })()}
 
       ${groupedEntries.length >= 2 ? (() => {
         const allCollapsed = groupedEntries.every((g) => state.collapsedCategories.has(g.name));
@@ -4166,11 +4266,17 @@ Script.complete();`;
         </div>
       </section>
 
-      <div class="segmented-control" style="width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;margin-bottom:12px;">
-        <button type="button" class="seg-btn ${state.mistakeKindFilter === 'all' ? 'is-active' : ''}" data-action="set-mistake-kind" data-kind="all">全部 (${allReviews.length})</button>
-        <button type="button" class="seg-btn ${state.mistakeKindFilter === 'wrong_question' ? 'is-active' : ''}" data-action="set-mistake-kind" data-kind="wrong_question">错题订正 (${wqEnriched.length})</button>
-        <button type="button" class="seg-btn ${state.mistakeKindFilter === 'knowledge_point' ? 'is-active' : ''}" data-action="set-mistake-kind" data-kind="knowledge_point">错误知识点 (${kpEnriched.length})</button>
-      </div>
+      ${(() => {
+        const mkIdx = state.mistakeKindFilter === 'wrong_question' ? 1 : (state.mistakeKindFilter === 'knowledge_point' ? 2 : 0);
+        return `
+          <div class="spring-seg" style="--seg-count:3;--seg-idx:${mkIdx};margin-bottom:12px;">
+            <div class="spring-seg-thumb" aria-hidden="true"></div>
+            <button type="button" class="seg-btn ${state.mistakeKindFilter === 'all' ? 'is-active' : ''}" data-action="set-mistake-kind" data-kind="all">全部 (${allReviews.length})</button>
+            <button type="button" class="seg-btn ${state.mistakeKindFilter === 'wrong_question' ? 'is-active' : ''}" data-action="set-mistake-kind" data-kind="wrong_question">错题订正 (${wqEnriched.length})</button>
+            <button type="button" class="seg-btn ${state.mistakeKindFilter === 'knowledge_point' ? 'is-active' : ''}" data-action="set-mistake-kind" data-kind="knowledge_point">错误知识点 (${kpEnriched.length})</button>
+          </div>
+        `;
+      })()}
 
       ${state.mistakeKindFilter !== 'wrong_question' ? `
         <section class="card ebbinghaus-strip">
@@ -4399,7 +4505,10 @@ Script.complete();`;
           <div class="page-date">${esc(p.examSub)}</div>
           <h1 class="page-title">${esc(p.examTitle)}</h1>
         </div>
-        <button class="btn-primary btn-sm" data-action="open-add-exam">${esc(p.examAddBtn)}</button>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" class="btn-secondary btn-sm" data-action="goto-desktop">锁屏壁纸</button>
+          <button type="button" class="btn-primary btn-sm" data-action="open-add-exam">${esc(p.examAddBtn)}</button>
+        </div>
       </div>
 
       <section>
@@ -4462,7 +4571,10 @@ Script.complete();`;
           <div class="page-date">iPhone 专属体验</div>
           <h1 class="page-title">${state.stylePack === 'xianxia' ? '玉简与桌面' : (state.stylePack === 'kitty' ? '桌面装扮与壁纸' : '桌面与倒计时')}</h1>
         </div>
-        <button class="btn-secondary btn-sm" data-action="open-settings">设置 ›</button>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" class="btn-secondary btn-sm" data-action="goto-exams">‹ 倒计时</button>
+          <button type="button" class="btn-secondary btn-sm" data-action="open-settings">设置</button>
+        </div>
       </div>
 
       <button type="button" class="settings-entry-banner" data-action="open-settings">
@@ -4680,6 +4792,8 @@ Script.complete();`;
     const packs = Object.values(STYLE_PACKS);
     let pickedColor = user.color || SYSTEM_COLORS[0];
     let introEnabled = state.prefs.introEnabled !== false;
+    let springMotion = state.prefs.springMotion !== false;
+    let heroCompact = Boolean(state.prefs.heroCompact);
     let themeMode = state.prefs.themeMode || 'auto';
     let defaultMistakeKind = state.prefs.defaultMistakeKind || 'knowledge_point';
     let defaultFocusMin = state.prefs.defaultFocusMin || 25;
@@ -4760,7 +4874,7 @@ Script.complete();`;
             </div>
           </div>
 
-          <div class="modal-group-title">入场动画调控（方案 A · Apple 极光）</div>
+          <div class="modal-group-title">入场动画与物理动效调控</div>
           <div class="modal-group-card">
             <div class="settings-row-item">
               <div>
@@ -4768,6 +4882,22 @@ Script.complete();`;
                 <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">全新打开 App 或登录时播放一次，轻触可跳过</div>
               </div>
               <button type="button" id="switch-set-intro" class="ios-switch ${introEnabled ? 'is-on' : ''}" role="switch" aria-checked="${introEnabled}"></button>
+            </div>
+
+            <div class="settings-row-item" style="margin-top:8px;">
+              <div>
+                <div style="font-size:14px;font-weight:600;">丝滑过渡与打卡粒子微动效</div>
+                <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">方向感知页面转场、弹性滑块与勾选光点反馈</div>
+              </div>
+              <button type="button" id="switch-set-spring" class="ios-switch ${springMotion ? 'is-on' : ''}" role="switch" aria-checked="${springMotion}"></button>
+            </div>
+
+            <div class="settings-row-item" style="margin-top:8px;">
+              <div>
+                <div style="font-size:14px;font-weight:600;">首页倒计时默认收折为精简条</div>
+                <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">让今日任务清单优先展示在首屏黄金视线区</div>
+              </div>
+              <button type="button" id="switch-set-hero-compact" class="ios-switch ${heroCompact ? 'is-on' : ''}" role="switch" aria-checked="${heroCompact}"></button>
             </div>
 
             <div class="field" style="margin-top:12px;margin-bottom:10px;">
@@ -4780,8 +4910,16 @@ Script.complete();`;
             </button>
           </div>
 
-          <div class="modal-group-title">学习习惯与省流同步调控</div>
+          <div class="modal-group-title">学习习惯、锁屏组件与同步调控</div>
           <div class="modal-group-card">
+            <button type="button" class="settings-row-item" style="width:100%;text-align:left;padding-top:2px;margin-bottom:12px;" data-action="goto-desktop">
+              <div>
+                <div style="font-size:14px;font-weight:600;color:var(--text-primary);">iPhone 锁屏壁纸与桌面小组件</div>
+                <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">导出 1170×2532 倒计时锁屏壁纸与离线缓存校验</div>
+              </div>
+              <span style="font-size:13px;font-weight:600;color:var(--accent);">前往 ›</span>
+            </button>
+
             <div class="field">
               <label class="field-label">一键记错题默认模式</label>
               <div class="segmented-control" style="width:100%;display:grid;grid-template-columns:1fr 1fr;">
@@ -4883,6 +5021,28 @@ Script.complete();`;
       showHud(introEnabled ? '已开启 Apple 极光入场动画' : '已关闭入场动画，下次将直接进入首页');
     });
 
+    const swSpring = document.getElementById('switch-set-spring');
+    if (swSpring) {
+      swSpring.addEventListener('click', () => {
+        springMotion = !springMotion;
+        saveUserPrefs({ springMotion });
+        swSpring.classList.toggle('is-on', springMotion);
+        swSpring.setAttribute('aria-checked', String(springMotion));
+        showHud(springMotion ? '已开启丝滑物理转场与微粒子反馈' : '已切换为极简静态动效');
+      });
+    }
+
+    const swHeroCompact = document.getElementById('switch-set-hero-compact');
+    if (swHeroCompact) {
+      swHeroCompact.addEventListener('click', () => {
+        heroCompact = !heroCompact;
+        saveUserPrefs({ heroCompact });
+        swHeroCompact.classList.toggle('is-on', heroCompact);
+        swHeroCompact.setAttribute('aria-checked', String(heroCompact));
+        showHud(heroCompact ? '首页倒计时已设为精简条模式' : '首页倒计时已恢复完整大卡模式');
+      });
+    }
+
     document.getElementById('btn-preview-apple-intro').addEventListener('click', () => {
       blurActiveInput();
       saveUserPrefs({ introSubtitle: introSubInput.value.trim().slice(0, 32) });
@@ -4937,6 +5097,8 @@ Script.complete();`;
       saving = true;
       saveUserPrefs({
         introEnabled,
+        springMotion,
+        heroCompact,
         introSubtitle: nextSub,
         themeMode,
         defaultMistakeKind,
@@ -6842,6 +7004,7 @@ Script.complete();`;
     }
     const toggleBtn = document.getElementById('focus-toggle-btn');
     if (toggleBtn) toggleBtn.textContent = f.running ? '暂停专注' : '开始专注';
+    syncFocusNavChrome();
   }
 
   function openFocusSheet() {
@@ -7183,26 +7346,46 @@ Script.complete();`;
   // Navigation & Event Delegation
   // =========================================================================
 
+  function getTabIndex(tab) {
+    const mapped = tab === 'desktop' ? 'exams' : tab;
+    const idx = TAB_ORDER.indexOf(mapped);
+    return idx >= 0 ? idx : 0;
+  }
+
   function syncTabButtons() {
+    const visualTab = state.activeTab === 'desktop' ? 'exams' : state.activeTab;
+    const idx = getTabIndex(state.activeTab);
     document.querySelectorAll('.tab-item').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.tab === state.activeTab);
+      btn.classList.toggle('is-active', btn.dataset.tab === visualTab);
     });
+    if (tabLiquidIndicator) {
+      tabLiquidIndicator.style.transform = `translate3d(${idx * 100}%, 0, 0)`;
+    }
+  }
+
+  function navigateToTab(next, opts = {}) {
+    if (!state.data || !state.data.user) { showHud('请先登录或注册统一账户', 'var(--accent)'); return; }
+    closeQuickCreateMenu();
+    if (next === state.activeTab && !opts.force) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const prevIdx = getTabIndex(state.activeTab);
+    const nextIdx = getTabIndex(next);
+    state.navDirection = nextIdx >= prevIdx ? 'right' : 'left';
+    state.lastTabIndex = nextIdx;
+    state.activeTab = next;
+    syncTabButtons();
+    window.scrollTo(0, 0);
+    topNav.classList.remove('is-scrolled');
+    renderView(true);
+    if (next === 'groups' && state.mode === 'supabase') {
+      syncGroupsLightweight({ force: true, silent: true }).catch(() => {});
+    }
   }
 
   document.querySelectorAll('.tab-item').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (!state.data || !state.data.user) { showHud('请先登录或注册统一账户', 'var(--accent)'); return; }
-      const next = btn.dataset.tab;
-      if (next === state.activeTab) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-      state.activeTab = next;
-      syncTabButtons();
-      window.scrollTo(0, 0);
-      topNav.classList.remove('is-scrolled');
-      renderView(true);
-      if (next === 'groups' && state.mode === 'supabase') {
-        syncGroupsLightweight({ force: true, silent: true }).catch(() => {});
-      }
-    });
+    btn.addEventListener('click', () => navigateToTab(btn.dataset.tab));
   });
 
   window.addEventListener('scroll', () => {
@@ -7210,26 +7393,54 @@ Script.complete();`;
     topNav.classList.toggle('is-scrolled', window.scrollY > 28);
   }, { passive: true });
 
-  document.getElementById('nav-user-btn').addEventListener('click', openAccountSheet);
+  document.getElementById('nav-user-btn').addEventListener('click', () => { closeQuickCreateMenu(); openAccountSheet(); });
   const navStyleBtn = document.getElementById('nav-style-btn');
-  if (navStyleBtn) navStyleBtn.addEventListener('click', openStylePackSheet);
-  document.getElementById('nav-focus-btn').addEventListener('click', openFocusSheet);
-  document.getElementById('nav-theme-btn').addEventListener('click', () => {
-    applyTheme(state.theme === 'dark' ? 'light' : 'dark');
-    if (state.activeTab === 'desktop' && state.data && state.data.user) renderView(false);
-  });
+  if (navStyleBtn) navStyleBtn.addEventListener('click', () => { closeQuickCreateMenu(); openStylePackSheet(); });
+  if (navFocusBtn) navFocusBtn.addEventListener('click', () => { closeQuickCreateMenu(); openFocusSheet(); });
+  const navThemeBtn = document.getElementById('nav-theme-btn');
+  if (navThemeBtn) {
+    navThemeBtn.addEventListener('click', () => {
+      applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+      if (state.activeTab === 'desktop' && state.data && state.data.user) renderView(false);
+    });
+  }
   const navSettingsBtn = document.getElementById('nav-settings-btn');
   if (navSettingsBtn) navSettingsBtn.addEventListener('click', () => {
+    closeQuickCreateMenu();
     if (state.data && state.data.user) openSettingsSheet();
     else openStylePackSheet();
   });
 
-  fabAdd.addEventListener('click', () => {
-    if (!state.data || !state.data.user) return;
-    if (state.activeTab === 'exams') openExamEditorSheet(null);
-    else if (state.activeTab === 'mistakes') openQuickMistakeModal();
-    else openTaskEditorSheet(null, '', state.taskFilter === 'review' ? 'review' : 'normal');
+  if (fabAdd) {
+    fabAdd.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!state.data || !state.data.user) return;
+      toggleQuickCreateMenu();
+    });
+  }
+  if (quickCreateBackdrop) {
+    quickCreateBackdrop.addEventListener('click', closeQuickCreateMenu);
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && state.quickCreateOpen) closeQuickCreateMenu();
   });
+
+  function spawnCheckSparks(btnEl, color = 'var(--accent)') {
+    if (!btnEl || (state.prefs && state.prefs.springMotion === false)) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const angles = [0, 60, 120, 180, 240, 300];
+    angles.forEach((deg) => {
+      const rad = (deg * Math.PI) / 180;
+      const dist = 16 + Math.random() * 8;
+      const dot = document.createElement('span');
+      dot.className = 'task-spark-dot';
+      dot.style.background = color;
+      dot.style.setProperty('--tx', `${(Math.cos(rad) * dist).toFixed(1)}px`);
+      dot.style.setProperty('--ty', `${(Math.sin(rad) * dist).toFixed(1)}px`);
+      btnEl.appendChild(dot);
+      setTimeout(() => dot.remove(), 520);
+    });
+  }
 
   let syncDebounceTimer = null;
   function scheduleQuietSync(delayMs = 260) {
@@ -7243,14 +7454,29 @@ Script.complete();`;
     const action = btn.dataset.action;
 
     if (action === 'close-sheet') { e.preventDefault(); e.stopPropagation(); return closeSheet(); }
-    if (action === 'open-settings') { closeSheet(); return openSettingsSheet(); }
-    if (action === 'open-account-center') { closeSheet(); return openAccountSheet(); }
-    if (action === 'open-style-packs') return openStylePackSheet();
-    if (action === 'open-add-task') return openTaskEditorSheet(null, '', 'normal');
-    if (action === 'open-add-review') return openQuickMistakeModal('', state.taskFilter === 'review' ? 'wrong_question' : '');
-    if (action === 'open-quick-mistake') return openQuickMistakeModal(btn.dataset.category || '', btn.dataset.kind || '');
-    if (action === 'open-auto-review') return openEbbinghausAutoReview();
-    if (action === 'open-auto-review-from') return openEbbinghausAutoReview({ startTaskId: btn.dataset.id || '' });
+    if (action === 'qc-add-task') { closeQuickCreateMenu(); return openTaskEditorSheet(null, '', 'normal'); }
+    if (action === 'qc-add-wq') { closeQuickCreateMenu(); return openQuickMistakeModal('', 'wrong_question'); }
+    if (action === 'qc-add-kp') { closeQuickCreateMenu(); return openQuickMistakeModal('', 'knowledge_point'); }
+    if (action === 'qc-focus') { closeQuickCreateMenu(); return openFocusSheet(); }
+    if (action === 'qc-add-exam') { closeQuickCreateMenu(); return openExamEditorSheet(null); }
+    if (action === 'qc-manage-cats') { closeQuickCreateMenu(); return openManageCategoriesSheet(); }
+    if (action === 'toggle-hero-compact') {
+      e.preventDefault();
+      e.stopPropagation();
+      const nextCompact = !state.prefs.heroCompact;
+      saveUserPrefs({ heroCompact: nextCompact });
+      renderView(false);
+      showHud(nextCompact ? '倒计时已收折为精简条，首屏任务更清晰' : '已展开完整倒计时大卡');
+      return;
+    }
+    if (action === 'open-settings') { closeSheet(); closeQuickCreateMenu(); return openSettingsSheet(); }
+    if (action === 'open-account-center') { closeSheet(); closeQuickCreateMenu(); return openAccountSheet(); }
+    if (action === 'open-style-packs') { closeQuickCreateMenu(); return openStylePackSheet(); }
+    if (action === 'open-add-task') { closeQuickCreateMenu(); return openTaskEditorSheet(null, '', 'normal'); }
+    if (action === 'open-add-review') { closeQuickCreateMenu(); return openQuickMistakeModal('', state.taskFilter === 'review' ? 'wrong_question' : ''); }
+    if (action === 'open-quick-mistake') { closeQuickCreateMenu(); return openQuickMistakeModal(btn.dataset.category || '', btn.dataset.kind || ''); }
+    if (action === 'open-auto-review') { closeQuickCreateMenu(); return openEbbinghausAutoReview(); }
+    if (action === 'open-auto-review-from') { closeQuickCreateMenu(); return openEbbinghausAutoReview({ startTaskId: btn.dataset.id || '' }); }
     if (action === 'toggle-kp-dock') {
       if (e.target.closest('[data-action="open-auto-review"]')) return;
       state.kpDockExpanded = !state.kpDockExpanded;
@@ -7276,20 +7502,12 @@ Script.complete();`;
       return;
     }
     if (action === 'open-kp-notebook') {
-      state.activeTab = 'mistakes';
       state.mistakeKindFilter = 'knowledge_point';
-      syncTabButtons();
-      window.scrollTo(0, 0);
-      topNav.classList.remove('is-scrolled');
-      renderView(true);
+      navigateToTab('mistakes', { force: true });
       return;
     }
     if (action === 'open-review-notebook') {
-      state.activeTab = 'mistakes';
-      syncTabButtons();
-      window.scrollTo(0, 0);
-      topNav.classList.remove('is-scrolled');
-      renderView(true);
+      navigateToTab('mistakes', { force: true });
       return;
     }
     if (action === 'refresh-offline-cache') return refreshOfflineCache();
@@ -7488,13 +7706,21 @@ Script.complete();`;
     }
 
     if (action === 'goto-groups') {
-      state.activeTab = 'groups'; syncTabButtons(); window.scrollTo(0, 0); renderView(true);
-      if (state.mode === 'supabase') syncGroupsLightweight({ force: true, silent: true }).catch(() => {});
+      closeSheet();
+      navigateToTab('groups');
       return;
     }
 
     if (action === 'goto-exams') {
-      state.activeTab = 'exams'; syncTabButtons(); window.scrollTo(0, 0); renderView(true); return;
+      closeSheet();
+      navigateToTab('exams');
+      return;
+    }
+
+    if (action === 'goto-desktop') {
+      closeSheet();
+      navigateToTab('desktop');
+      return;
     }
 
     if (action === 'select-group') {
@@ -7523,6 +7749,9 @@ Script.complete();`;
       // Optimistically animate the exact row without tearing down DOM mid-spring!
       const rowEl = document.querySelector(`[data-task-row="${id}"]`);
       if (rowEl) rowEl.classList.toggle('is-done', nextDone);
+      if (nextDone) {
+        spawnCheckSparks(btn, isWrongQuestionTask(task) ? 'var(--green)' : 'var(--accent)');
+      }
 
       // Wrong-question correction mode: checking it off completes correction & auto-deletes the task!
       if (nextDone && isWrongQuestionTask(task)) {
