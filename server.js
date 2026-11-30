@@ -203,8 +203,14 @@ setInterval(() => {
   }
 }, 25000);
 
+function isDailyActionTask(task) {
+  if (!task) return false;
+  const isKnowledgePoint = task.taskType === 'review' && task.mistakeKind !== 'wrong_question';
+  return !isKnowledgePoint;
+}
+
 function getUserTaskSummary(userId, dateStr = todayKey()) {
-  const list = store.tasks.filter((t) => t.userId === userId && isTaskOnDate(t, dateStr));
+  const list = store.tasks.filter((t) => t.userId === userId && isDailyActionTask(t) && isTaskOnDate(t, dateStr));
   const done = list.filter((t) => isTaskDoneOnDate(t, dateStr)).length;
   const total = list.length;
   const pct = total === 0 ? 0 : Math.round((done / total) * 100);
@@ -323,7 +329,7 @@ function buildBootstrap(userId) {
 function buildWidgetPayload(userId) {
   const data = buildBootstrap(userId);
   const today = data.today;
-  const todayTasks = data.tasks.filter((t) => isTaskOnDate(t, today));
+  const todayTasks = data.tasks.filter((t) => isDailyActionTask(t) && isTaskOnDate(t, today));
   const pinnedExam = data.exams[0] || { name: '尚未设定目标', daysLeft: 0, progress: 0, targetDate: today, tag: '倒计时' };
   const done = todayTasks.filter((t) => isTaskDoneOnDate(t, today)).length;
   const total = todayTasks.length;

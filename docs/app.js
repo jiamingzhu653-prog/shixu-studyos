@@ -655,6 +655,7 @@
     selectedDate: todayKey(),
     viewMonth: currentMonthKey(),
     showMonthCalendar: false,
+    kpDockExpanded: false,
     activeGroupId: null,
     pendingInvite: null,
     pendingRestore: null,
@@ -780,12 +781,35 @@
     return Boolean(task.done && task.date === dateStr);
   }
 
+  // Daily actionable tasks = normal study tasks + wrong_question correction tasks.
+  // Repeating knowledge_point items live in their own independent Ebbinghaus review queue!
+  function isDailyActionTask(task) {
+    return Boolean(task) && !isKnowledgePointTask(task);
+  }
+
   function getDayStats(tasks, dateStr) {
-    const list = (tasks || []).filter((t) => isTaskOnDate(t, dateStr));
+    const list = (tasks || []).filter((t) => isDailyActionTask(t) && isTaskOnDate(t, dateStr));
     const done = list.filter((t) => isTaskDoneOnDate(t, dateStr)).length;
     const total = list.length;
     const pct = total ? Math.round((done / total) * 100) : 0;
     return { list, done, total, pct };
+  }
+
+  function getKnowledgePointsOnDate(tasks, dateStr) {
+    const today = todayKey();
+    const kps = (tasks || []).filter((t) => isKnowledgePointTask(t));
+    const onDate = kps.filter((t) => isTaskOnDate(t, dateStr));
+    const done = onDate.filter((t) => isTaskDoneOnDate(t, dateStr)).length;
+    const overdue = dateStr === today
+      ? kps.filter((t) => {
+          const doneSet = new Set(Array.isArray(t.completedDates) ? t.completedDates : []);
+          const dates = Array.isArray(t.reviewDates) && t.reviewDates.length ? t.reviewDates : [t.date];
+          return dates.some((d) => d < today && !doneSet.has(d)) && !onDate.includes(t);
+        })
+      : [];
+    const combined = onDate.concat(overdue);
+    const pending = combined.filter((t) => !isTaskDoneOnDate(t, dateStr)).length;
+    return { list: combined, scheduledList: onDate, done, total: combined.length, pending, overdueCount: overdue.length };
   }
 
   // Real consecutive-day streak computation from actual completedDates
@@ -2646,14 +2670,18 @@
     const user = state.data.user;
     const today = todayKey();
     const st = getDayStats(state.data.tasks || [], today);
+    const kpSt = getKnowledgePointsOnDate(state.data.tasks || [], today);
     const pending = Math.max(0, st.total - st.done);
     const pinnedExam = (state.data.exams || [])[0] || null;
 
     const pillParts = [];
     if (st.total > 0) {
-      pillParts.push(pending > 0 ? `今日 ${pending} 项待完成` : `今日 ${st.total} 项已全部达成`);
+      pillParts.push(pending > 0 ? `今日 ${pending} 项任务` : `今日 ${st.total} 项已完成`);
     } else {
       pillParts.push('今日任务已就绪');
+    }
+    if (kpSt.pending > 0) {
+      pillParts.push(`${kpSt.pending} 条知识点待复`);
     }
     if (pinnedExam) {
       pillParts.push(`距${pinnedExam.name} ${pinnedExam.daysLeft} 天`);
@@ -3571,16 +3599,17 @@ Script.complete();`;
     const { user, tasks, categories, exams, groups } = state.data;
     const sel = state.selectedDate;
     const pinned = exams[0];
-    const dayStats = getDayStats(tasks, sel);
+    const dayStats = getDayStats(tasks, sel); // normal + wrong_question ONLY
+    const kpStats = getKnowledgePointsOnDate(tasks, sel); // independent knowledge_point review queue
     const primaryGroup = groups[0];
     const realmLabel = state.stylePack === 'xianxia' ? getXianxiaRealm(user.streak) : '';
 
     const allReviewTasks = tasks.filter((t) => isReviewTask(t));
-    const dayReviewCount = dayStats.list.filter((t) => isReviewTask(t)).length;
+    const dayWrongQCount = dayStats.list.filter((t) => isWrongQuestionTask(t)).length;
     const dayTodoCount = dayStats.list.filter((t) => !isTaskDoneOnDate(t, sel)).length;
 
     const visibleList = dayStats.list.filter((t) => {
-      if (state.taskFilter === 'review') return isReviewTask(t);
+      if (state.taskFilter === 'review') return isWrongQuestionTask(t);
       if (state.taskFilter === 'todo') return !isTaskDoneOnDate(t, sel);
       return true;
     });
@@ -3608,6 +3637,62 @@ Script.complete();`;
         done: sorted.filter((t) => isTaskDoneOnDate(t, sel)).length
       };
     });
+
+    const kpDockHtml = kpStats.total > 0 ? `
+      <section class="kp-daily-dock" id="kp-daily-dock">
+        <div class="kp-daily-dock-head" data-action="toggle-kp-dock" role="button" aria-expanded="${Boolean(state.kpDockExpanded)}">
+          <div class="kp-daily-dock-left">
+            <span class="kp-daily-dock-icon">知</span>
+            <div style="min-width:0;">
+              <div style="font-size:14px;font-weight:700;letter-spacing:-0.015em;color:var(--text-primary);">
+                错误知识点 · 独立复习队列
+              </div>
+              <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;" class="tabular">
+                ${kpStats.pending > 0
+                  ? `${sel === todayKey() ? '今日' : formatShortMD(sel)}待复 ${kpStats.pending} 条${kpStats.overdueCount > 0 ? `（含 ${kpStats.overdueCount} 条逾期）` : ''} · 不混入每日任务`
+                  : `${sel === todayKey() ? '今日' : formatShortMD(sel)} ${kpStats.total} 条知识点已全部复习 ✓`}
+              </div>
+            </div>
+          </div>
+          <div class="kp-daily-dock-actions">
+            <button type="button" class="btn-primary btn-sm" style="padding:5px 10px;font-size:11.5px;" data-action="open-auto-review">▶ 滚动复习</button>
+            <span style="font-size:12px;font-weight:600;color:var(--accent);padding:4px 2px;">${state.kpDockExpanded ? '收起 ▴' : '展开 ▾'}</span>
+          </div>
+        </div>
+        ${state.kpDockExpanded ? `
+          <div class="kp-daily-dock-body">
+            ${kpStats.list.map((t) => {
+              const doneKP = isTaskDoneOnDate(t, sel);
+              const rInfo = getReviewRoundInfo(t, sel);
+              const mObj = MASTERY_LEVELS[t.mastery] || MASTERY_LEVELS.weak;
+              const cColor = colorMap.get(t.category) || '#0071E3';
+              return `
+                <div class="kp-daily-dock-row" data-kp-dock-row="${t.id}">
+                  <button type="button" style="flex:1;min-width:0;text-align:left;" data-action="edit-task" data-id="${t.id}">
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      <span class="category-color-dot" style="width:7px;height:7px;background:${cColor};flex-shrink:0;"></span>
+                      <span style="font-size:13.5px;font-weight:600;color:var(--text-primary);${doneKP ? 'text-decoration:line-through;opacity:0.55;' : ''}">${esc(t.title)}</span>
+                    </div>
+                    <div style="font-size:11px;color:var(--text-secondary);margin-top:3px;">
+                      ${esc(t.category || '未分组')} · ${rInfo ? `第 ${rInfo.round}/${rInfo.total} 轮` : '遗忘曲线'}
+                    </div>
+                  </button>
+                  <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                    <button type="button" class="mastery-pill ${mObj.cls}" data-action="cycle-mastery" data-id="${t.id}">${mObj.label}</button>
+                    ${doneKP
+                      ? `<span style="font-size:11.5px;font-weight:600;color:var(--green);padding:4px 6px;">已复 ✓</span>`
+                      : `<button type="button" class="btn-secondary btn-sm" style="color:var(--accent);padding:4px 9px;font-size:11.5px;" data-action="kp-dock-checkin" data-id="${t.id}">打卡</button>`}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+            <div style="display:flex;justify-content:flex-end;padding-top:6px;">
+              <button type="button" style="font-size:12px;font-weight:600;color:var(--accent);" data-action="open-kp-notebook">前往错题本管理全部知识点 ›</button>
+            </div>
+          </div>
+        ` : ''}
+      </section>
+    ` : '';
 
     return `
       <div class="page-header">
@@ -3693,7 +3778,7 @@ Script.complete();`;
       <div class="task-filter-bar">
         <div class="segmented-control">
           <button type="button" class="seg-btn ${state.taskFilter === 'all' ? 'is-active' : ''}" data-action="set-task-filter" data-filter="all">全部 (${dayStats.total})</button>
-          <button type="button" class="seg-btn ${state.taskFilter === 'review' ? 'is-active' : ''}" data-action="set-task-filter" data-filter="review">${esc(p.reviewLabel)} (${dayReviewCount})</button>
+          <button type="button" class="seg-btn ${state.taskFilter === 'review' ? 'is-active' : ''}" data-action="set-task-filter" data-filter="review">错题订正 (${dayWrongQCount})</button>
           <button type="button" class="seg-btn ${state.taskFilter === 'todo' ? 'is-active' : ''}" data-action="set-task-filter" data-filter="todo">待完成 (${dayTodoCount})</button>
         </div>
         <button type="button" class="review-notebook-btn" data-action="open-review-notebook">
@@ -3719,10 +3804,10 @@ Script.complete();`;
           ${groupedEntries.map((grp) => {
             const isCollapsed = state.collapsedCategories.has(grp.name);
             const catPct = grp.items.length ? Math.round((grp.done / grp.items.length) * 100) : 0;
-            const catRevCount = grp.items.filter((x) => isReviewTask(x)).length;
+            const catWrongQCount = grp.items.filter((x) => isWrongQuestionTask(x)).length;
             const statusText = catPct === 100 && grp.items.length > 0
               ? '全部完成'
-              : (catRevCount > 0 ? `含 ${catRevCount} 错题` : `${catPct}% 进度`);
+              : (catWrongQCount > 0 ? `含 ${catWrongQCount} 错题订正` : `${catPct}% 进度`);
             return `
               <section class="card category-block ${isCollapsed ? 'is-collapsed' : ''}" data-cat-block="${esc(grp.name)}">
                 <div class="category-block-head" data-action="toggle-category-collapse" data-category="${esc(grp.name)}" role="button" aria-expanded="${!isCollapsed}">
@@ -3752,13 +3837,10 @@ Script.complete();`;
                     <div class="ios-list">
                       ${grp.items.map((t) => {
                         const done = isTaskDoneOnDate(t, sel);
-                        const review = isReviewTask(t);
                         const isWrongQ = isWrongQuestionTask(t);
-                        const roundInfo = review ? getReviewRoundInfo(t, sel) : null;
-                        const masteryObj = review && !isWrongQ ? (MASTERY_LEVELS[t.mastery] || MASTERY_LEVELS.weak) : null;
                         const roll = isWrongQ ? (Number(t.rolloverCount) || 0) : 0;
                         return `
-                          <div class="task-row ${done ? 'is-done' : ''} ${review ? 'is-review-task' : ''}" data-task-row="${t.id}">
+                          <div class="task-row ${done ? 'is-done' : ''} ${isWrongQ ? 'is-review-task' : ''}" data-task-row="${t.id}">
                             <button type="button" class="task-check-btn" data-action="toggle-task" data-id="${t.id}" aria-label="${isWrongQ ? '完成订正并自动删除' : (done ? '取消完成' : '标记完成')}">
                               <svg class="task-check-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M4.5 10.5l3.6 3.6 7.4-7.8"/>
@@ -3766,18 +3848,15 @@ Script.complete();`;
                             </button>
                             <button type="button" class="task-main" data-action="edit-task" data-id="${t.id}">
                               <div class="task-title">${esc(t.title)}</div>
-                              ${review && t.mistakeNote ? `<div class="task-mistake-note">${esc(t.mistakeNote)}</div>` : ''}
+                              ${isWrongQ && t.mistakeNote ? `<div class="task-mistake-note">${esc(t.mistakeNote)}</div>` : ''}
                               <div class="task-meta">
                                 ${isWrongQ
                                   ? `<span class="mistake-kind-pill is-wq">错题订正 · 完成后自动移除</span>${roll > 0 ? `<span class="wq-rollover-tag">顺延第 ${roll} 天</span>` : ''}`
-                                  : (review && roundInfo ? `<span class="review-round-tag">${esc(p.reviewRound(roundInfo.round, roundInfo.total))}</span>` : '')}
+                                  : ''}
                                 <span class="tabular">${t.durationMin} 分钟</span>
                                 ${t.repeatDaily ? '<span>· 每日重复</span>' : ''}
                               </div>
                             </button>
-                            ${masteryObj ? `
-                              <button type="button" class="mastery-pill ${masteryObj.cls}" data-action="cycle-mastery" data-id="${t.id}" title="点击切换掌握状态">${masteryObj.label}</button>
-                            ` : ''}
                             <button type="button" class="task-delete-btn" data-action="delete-task" data-id="${t.id}" aria-label="删除任务" title="删除">
                               ${CLOSE_ICON_SVG}
                             </button>
@@ -3795,14 +3874,14 @@ Script.complete();`;
         <section class="card empty-box">
           <div style="font-size:15px;font-weight:600;color:var(--text-primary);">
             ${state.taskFilter === 'review'
-              ? `${getRelativeDayTitle(sel)}暂无${esc(p.reviewLabel)}安排`
+              ? `${getRelativeDayTitle(sel)}暂无错题订正任务`
               : (state.taskFilter === 'todo' && dayStats.total > 0
                 ? `${getRelativeDayTitle(sel)}全部任务已完成`
                 : `${getRelativeDayTitle(sel)}${esc(p.taskEmptyTitleSuffix)}`)}
           </div>
           <p style="font-size:12px;margin:6px 0 14px;">
             ${state.taskFilter === 'review'
-              ? '错题订正默认明日提醒（完成后自动删除，未完成次日顺延）；错误知识点从明日起按遗忘曲线自动排期复习。'
+              ? '错题订正作为当日/明日任务提醒：勾选完成后自动删除，未完成次日顺延；错误知识点已独立归入复习队列，不再挤占每日任务。'
               : esc(p.taskEmptyDesc)}
           </p>
           <div style="display:flex;justify-content:center;flex-wrap:wrap;gap:8px;">
@@ -3812,6 +3891,8 @@ Script.complete();`;
           </div>
         </section>
       `}
+
+      ${kpDockHtml}
     `;
   }
 
@@ -3874,73 +3955,120 @@ Script.complete();`;
       `;
     }
 
+    const renderSingleMistakeCard = ({ task: t, metrics: m }) => {
+      const isWrongQ = isWrongQuestionTask(t);
+      const masteryObj = !isWrongQ ? (MASTERY_LEVELS[t.mastery] || MASTERY_LEVELS.weak) : null;
+      const catColor = catColorMap.get(t.category) || '#0071E3';
+      const dates = Array.isArray(t.reviewDates) && t.reviewDates.length ? t.reviewDates : [t.date];
+      const doneSet = new Set(Array.isArray(t.completedDates) ? t.completedDates : []);
+      const doneToday = doneSet.has(today);
+      return `
+        <article class="card mistake-card ${m.isDueNow ? 'is-due' : ''}" data-mistake-card="${t.id}" data-mistake-kind="${isWrongQ ? 'wrong_question' : 'knowledge_point'}">
+          <div class="mistake-card-head">
+            <div style="min-width:0;flex:1;">
+              <div class="mistake-card-badges">
+                <span class="mistake-kind-pill ${isWrongQ ? 'is-wq' : 'is-kp'}">${isWrongQ ? '错题订正' : '错误知识点'}</span>
+                <span class="mistake-cat-pill">
+                  <span class="category-color-dot" style="width:7px;height:7px;background:${catColor};"></span>
+                  ${esc(t.category || '未分组')}
+                </span>
+                <span class="mistake-retention-badge ${m.badgeCls} tabular">${esc(m.dueLabel)}</span>
+                ${t.mistakeReason ? `<span class="mistake-reason-tag">${esc(t.mistakeReason)}</span>` : ''}
+              </div>
+              <div class="mistake-card-title">${esc(t.title)}</div>
+            </div>
+            ${masteryObj ? `
+              <button type="button" class="mastery-pill ${masteryObj.cls}" data-action="cycle-mastery" data-id="${t.id}" title="点击切换掌握状态">${masteryObj.label}</button>
+            ` : ''}
+          </div>
+
+          ${t.mistakeNote ? `<div class="mistake-solution-box">${esc(t.mistakeNote)}</div>` : ''}
+
+          ${isWrongQ ? `
+            <div class="review-schedule-preview" style="margin-top:10px;">
+              <span class="review-date-chip">提醒日期 ${formatShortMD(t.date)}</span>
+              <span class="review-date-chip">完成后自动删除</span>
+              <span class="review-date-chip">未完成次日顺延</span>
+            </div>
+          ` : `
+            <div class="review-schedule-preview" style="margin-top:10px;">
+              ${dates.map((d, idx) => `
+                <span class="review-date-chip ${doneSet.has(d) ? 'is-done' : ''}">R${idx + 1} ${formatShortMD(d)}${doneSet.has(d) ? ' ✓' : ''}</span>
+              `).join('')}
+            </div>
+          `}
+
+          <div class="mistake-card-foot">
+            <span style="font-size:11px;color:var(--text-secondary);" class="tabular">
+              ${isWrongQ
+                ? (Number(t.rolloverCount) > 0 ? `原定 ${formatShortMD(t.originDate || t.date)} · 已自动顺延 ${t.rolloverCount} 天` : '订正完成后勾选即自动移除')
+                : `已完成 ${m.doneRounds}/${m.totalRounds} 轮${t.reviewCount ? ` · 累计温习 ${t.reviewCount} 次` : ''}`}
+            </span>
+            <div class="mistake-card-actions">
+              ${isWrongQ ? `
+                <button type="button" class="btn-secondary btn-sm" style="color:var(--green);padding:5px 10px;" data-action="mistake-checkin-today" data-id="${t.id}">完成订正</button>
+              ` : `
+                ${doneToday
+                  ? `<span style="font-size:12px;font-weight:600;color:var(--green);padding:4px 8px;">今日已复 ✓</span>`
+                  : `<button type="button" class="btn-secondary btn-sm" style="color:var(--accent);padding:5px 10px;" data-action="mistake-checkin-today" data-id="${t.id}">打卡复习</button>`}
+                <button type="button" class="btn-secondary btn-sm" style="padding:5px 10px;" data-action="open-auto-review-from" data-id="${t.id}">滚动复盘</button>
+              `}
+              <button type="button" class="btn-secondary btn-sm" style="padding:5px 10px;" data-action="edit-task" data-id="${t.id}">编辑</button>
+              <button type="button" class="task-delete-btn" data-action="delete-task" data-id="${t.id}" aria-label="删除记录" title="删除">${CLOSE_ICON_SVG}</button>
+            </div>
+          </div>
+        </article>
+      `;
+    };
+
+    const shouldSplitSections = state.mistakeKindFilter === 'all' && !['weak', 'reviewing', 'mastered'].includes(state.mistakeFilter);
+    if (shouldSplitSections) {
+      const wqEntries = entries.filter(({ task: t }) => isWrongQuestionTask(t));
+      const kpEntries = entries.filter(({ task: t }) => isKnowledgePointTask(t));
+      return `
+        <div class="mistake-split-section" data-mistake-section="wrong_question">
+          <div class="mistake-split-head">
+            <div class="mistake-split-title">
+              <span class="mistake-kind-pill is-wq">错题订正</span>
+              <span>当日/明日待办</span>
+              <span style="font-size:12px;font-weight:600;color:var(--text-secondary);" class="tabular">${wqEntries.length}</span>
+            </div>
+            <span class="mistake-split-sub">计入每日任务 · 勾选即删</span>
+          </div>
+          ${wqEntries.length ? `
+            <div class="mistake-list">${wqEntries.map(renderSingleMistakeCard).join('')}</div>
+          ` : `
+            <div class="card" style="padding:14px 16px;font-size:12.5px;color:var(--text-secondary);display:flex;align-items:center;justify-content:space-between;gap:10px;">
+              <span>当前筛选下暂无待订正错题 ✓</span>
+              <button type="button" class="btn-secondary btn-sm" style="color:var(--orange);padding:4px 10px;" data-action="open-quick-mistake" data-kind="wrong_question">+ 录错题</button>
+            </div>
+          `}
+        </div>
+
+        <div class="mistake-split-section" data-mistake-section="knowledge_point">
+          <div class="mistake-split-head">
+            <div class="mistake-split-title">
+              <span class="mistake-kind-pill is-kp">错误知识点</span>
+              <span>遗忘曲线独立复习</span>
+              <span style="font-size:12px;font-weight:600;color:var(--text-secondary);" class="tabular">${kpEntries.length}</span>
+            </div>
+            <span class="mistake-split-sub">不混入每日任务 · 周期巩固</span>
+          </div>
+          ${kpEntries.length ? `
+            <div class="mistake-list">${kpEntries.map(renderSingleMistakeCard).join('')}</div>
+          ` : `
+            <div class="card" style="padding:14px 16px;font-size:12.5px;color:var(--text-secondary);display:flex;align-items:center;justify-content:space-between;gap:10px;">
+              <span>当前筛选下暂无错误知识点</span>
+              <button type="button" class="btn-secondary btn-sm" style="color:var(--accent);padding:4px 10px;" data-action="open-quick-mistake" data-kind="knowledge_point">+ 录知识点</button>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
     return `
       <div class="mistake-list">
-        ${entries.map(({ task: t, metrics: m }) => {
-          const isWrongQ = isWrongQuestionTask(t);
-          const masteryObj = !isWrongQ ? (MASTERY_LEVELS[t.mastery] || MASTERY_LEVELS.weak) : null;
-          const catColor = catColorMap.get(t.category) || '#0071E3';
-          const dates = Array.isArray(t.reviewDates) && t.reviewDates.length ? t.reviewDates : [t.date];
-          const doneSet = new Set(Array.isArray(t.completedDates) ? t.completedDates : []);
-          const doneToday = doneSet.has(today);
-          return `
-            <article class="card mistake-card ${m.isDueNow ? 'is-due' : ''}" data-mistake-card="${t.id}">
-              <div class="mistake-card-head">
-                <div style="min-width:0;flex:1;">
-                  <div class="mistake-card-badges">
-                    <span class="mistake-kind-pill ${isWrongQ ? 'is-wq' : 'is-kp'}">${isWrongQ ? '错题订正' : '错误知识点'}</span>
-                    <span class="mistake-cat-pill">
-                      <span class="category-color-dot" style="width:7px;height:7px;background:${catColor};"></span>
-                      ${esc(t.category || '未分组')}
-                    </span>
-                    <span class="mistake-retention-badge ${m.badgeCls} tabular">${esc(m.dueLabel)}</span>
-                    ${t.mistakeReason ? `<span class="mistake-reason-tag">${esc(t.mistakeReason)}</span>` : ''}
-                  </div>
-                  <div class="mistake-card-title">${esc(t.title)}</div>
-                </div>
-                ${masteryObj ? `
-                  <button type="button" class="mastery-pill ${masteryObj.cls}" data-action="cycle-mastery" data-id="${t.id}" title="点击切换掌握状态">${masteryObj.label}</button>
-                ` : ''}
-              </div>
-
-              ${t.mistakeNote ? `<div class="mistake-solution-box">${esc(t.mistakeNote)}</div>` : ''}
-
-              ${isWrongQ ? `
-                <div class="review-schedule-preview" style="margin-top:10px;">
-                  <span class="review-date-chip">提醒日期 ${formatShortMD(t.date)}</span>
-                  <span class="review-date-chip">完成后自动删除</span>
-                  <span class="review-date-chip">未完成次日顺延</span>
-                </div>
-              ` : `
-                <div class="review-schedule-preview" style="margin-top:10px;">
-                  ${dates.map((d, idx) => `
-                    <span class="review-date-chip ${doneSet.has(d) ? 'is-done' : ''}">R${idx + 1} ${formatShortMD(d)}${doneSet.has(d) ? ' ✓' : ''}</span>
-                  `).join('')}
-                </div>
-              `}
-
-              <div class="mistake-card-foot">
-                <span style="font-size:11px;color:var(--text-secondary);" class="tabular">
-                  ${isWrongQ
-                    ? (Number(t.rolloverCount) > 0 ? `原定 ${formatShortMD(t.originDate || t.date)} · 已自动顺延 ${t.rolloverCount} 天` : '订正完成后勾选即自动移除')
-                    : `已完成 ${m.doneRounds}/${m.totalRounds} 轮${t.reviewCount ? ` · 累计温习 ${t.reviewCount} 次` : ''}`}
-                </span>
-                <div class="mistake-card-actions">
-                  ${isWrongQ ? `
-                    <button type="button" class="btn-secondary btn-sm" style="color:var(--green);padding:5px 10px;" data-action="mistake-checkin-today" data-id="${t.id}">完成订正</button>
-                  ` : `
-                    ${doneToday
-                      ? `<span style="font-size:12px;font-weight:600;color:var(--green);padding:4px 8px;">今日已复 ✓</span>`
-                      : `<button type="button" class="btn-secondary btn-sm" style="color:var(--accent);padding:5px 10px;" data-action="mistake-checkin-today" data-id="${t.id}">打卡复习</button>`}
-                    <button type="button" class="btn-secondary btn-sm" style="padding:5px 10px;" data-action="open-auto-review-from" data-id="${t.id}">滚动复盘</button>
-                  `}
-                  <button type="button" class="btn-secondary btn-sm" style="padding:5px 10px;" data-action="edit-task" data-id="${t.id}">编辑</button>
-                  <button type="button" class="task-delete-btn" data-action="delete-task" data-id="${t.id}" aria-label="删除记录" title="删除">${CLOSE_ICON_SVG}</button>
-                </div>
-              </div>
-            </article>
-          `;
-        }).join('')}
+        ${entries.map(renderSingleMistakeCard).join('')}
       </div>
     `;
   }
@@ -7119,10 +7247,43 @@ Script.complete();`;
     if (action === 'open-account-center') { closeSheet(); return openAccountSheet(); }
     if (action === 'open-style-packs') return openStylePackSheet();
     if (action === 'open-add-task') return openTaskEditorSheet(null, '', 'normal');
-    if (action === 'open-add-review') return openQuickMistakeModal();
-    if (action === 'open-quick-mistake') return openQuickMistakeModal(btn.dataset.category || '');
+    if (action === 'open-add-review') return openQuickMistakeModal('', state.taskFilter === 'review' ? 'wrong_question' : '');
+    if (action === 'open-quick-mistake') return openQuickMistakeModal(btn.dataset.category || '', btn.dataset.kind || '');
     if (action === 'open-auto-review') return openEbbinghausAutoReview();
     if (action === 'open-auto-review-from') return openEbbinghausAutoReview({ startTaskId: btn.dataset.id || '' });
+    if (action === 'toggle-kp-dock') {
+      if (e.target.closest('[data-action="open-auto-review"]')) return;
+      state.kpDockExpanded = !state.kpDockExpanded;
+      renderView(false);
+      return;
+    }
+    if (action === 'kp-dock-checkin') {
+      e.stopPropagation();
+      const id = btn.dataset.id;
+      const task = state.data && state.data.tasks ? state.data.tasks.find((x) => x.id === id) : null;
+      if (!task) return;
+      const nextMastery = (task.mastery || 'weak') === 'weak' ? 'reviewing' : task.mastery;
+      try {
+        await api(`/api/tasks/${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ done: true, date: state.selectedDate || todayKey(), mastery: nextMastery, bumpReview: true })
+        });
+        await loadBootstrap(true);
+        showHud('知识点已打卡复习，遗忘曲线留存率提升', 'var(--green)');
+      } catch (err) {
+        showHud(err.message || '打卡失败', 'var(--red)');
+      }
+      return;
+    }
+    if (action === 'open-kp-notebook') {
+      state.activeTab = 'mistakes';
+      state.mistakeKindFilter = 'knowledge_point';
+      syncTabButtons();
+      window.scrollTo(0, 0);
+      topNav.classList.remove('is-scrolled');
+      renderView(true);
+      return;
+    }
     if (action === 'open-review-notebook') {
       state.activeTab = 'mistakes';
       syncTabButtons();

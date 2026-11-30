@@ -3975,6 +3975,105 @@ html[data-theme="dark"] .mistake-hero {
   transform: scale(0.985);
 }
 
+/* ==========================================================================
+   Standalone Knowledge Point Review Dock (Separated from Daily Tasks)
+   ========================================================================== */
+
+.kp-daily-dock {
+  margin-top: 16px;
+  border-radius: 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.kp-daily-dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 15px;
+  cursor: pointer;
+}
+
+.kp-daily-dock-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.kp-daily-dock-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.kp-daily-dock-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.kp-daily-dock-body {
+  border-top: 1px solid var(--border-separator);
+  padding: 8px 14px 12px;
+  background: var(--bg-surface-secondary);
+}
+
+.kp-daily-dock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border-separator);
+}
+
+.kp-daily-dock-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.mistake-split-section {
+  margin-bottom: 18px;
+}
+
+.mistake-split-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 4px 10px;
+}
+
+.mistake-split-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
+.mistake-split-sub {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+
 
 
 
