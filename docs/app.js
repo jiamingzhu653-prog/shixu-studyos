@@ -596,6 +596,9 @@
   const USER_PREFS_KEY = 'shixu_user_prefs_v1';
   const DEFAULT_USER_PREFS = {
     introEnabled: true,
+    introStyle: 'themed', // 'themed' (theme-matched high-fps) | 'classic' (original Scheme A Aurora)
+    introExitMode: 'default', // 'default' | 'timed' | 'hold'
+    introDurationMs: 3000, // 1500 | 3000 | 5000 | 8000 (for 'timed' mode)
     introSubtitle: '',
     themeMode: safeStorageGet('shixu_theme') || 'auto', // 'light' | 'dark' | 'auto'
     defaultMistakeKind: 'knowledge_point', // 'wrong_question' | 'knowledge_point'
@@ -611,6 +614,9 @@
       const p = JSON.parse(raw);
       return {
         introEnabled: p.introEnabled !== false,
+        introStyle: p.introStyle === 'classic' ? 'classic' : 'themed',
+        introExitMode: ['default', 'timed', 'hold'].includes(p.introExitMode) ? p.introExitMode : 'default',
+        introDurationMs: [1500, 3000, 5000, 8000].includes(Number(p.introDurationMs)) ? Number(p.introDurationMs) : 3000,
         introSubtitle: typeof p.introSubtitle === 'string' ? p.introSubtitle.slice(0, 32) : '',
         themeMode: ['light', 'dark', 'auto'].includes(p.themeMode) ? p.themeMode : DEFAULT_USER_PREFS.themeMode,
         defaultMistakeKind: p.defaultMistakeKind === 'wrong_question' ? 'wrong_question' : 'knowledge_point',
@@ -2655,19 +2661,32 @@
   // =========================================================================
 
   let introTimers = [];
+  let introRafId = null;
+
+  function cleanupIntroAnimation() {
+    introTimers.forEach((id) => clearTimeout(id));
+    introTimers = [];
+    if (introRafId) {
+      cancelAnimationFrame(introRafId);
+      introRafId = null;
+    }
+    const prev = document.getElementById('apple-intro-overlay');
+    if (prev) prev.remove();
+  }
+
   function getSmartIntroSubtitle() {
     const custom = String((state.prefs && state.prefs.introSubtitle) || '').trim();
     if (custom) return custom;
     const hr = new Date().getHours();
     if (state.stylePack === 'xianxia') {
-      if (hr >= 5 && hr < 12) return '晨钟初鸣，今日欲悟哪一卷心法？';
-      if (hr >= 12 && hr < 18) return '静心凝神，今日想学点什么？';
+      if (hr >= 5 && hr < 12) return '青莲剑意已聚，晨钟初鸣破境可期';
+      if (hr >= 12 && hr < 18) return '静心凝神，今日欲悟哪一卷心法？';
       return '夜灯如豆，且把今日修行圆满收官。';
     }
     if (state.stylePack === 'kitty') {
-      if (hr >= 5 && hr < 12) return '早安呀，今天想先点亮哪一颗星？';
-      if (hr >= 12 && hr < 18) return '元气满满，今天想学点什么？';
-      return '温柔夜色里，一起把今日进度收个尾吧。';
+      if (hr >= 5 && hr < 12) return '樱花与星光都在为你加油 ✨';
+      if (hr >= 12 && hr < 18) return '元气满满，今天想先点亮哪一颗星？';
+      return '温柔夜色里，一起把今日进度收个尾吧 ♡';
     }
     if (hr >= 5 && hr < 12) return '早上好，今天想先攻克哪一科？';
     if (hr >= 12 && hr < 18) return '今天想学点什么？';
@@ -2685,11 +2704,7 @@
       } catch {}
     }
 
-    // Clear any existing intro cleanly
-    introTimers.forEach((id) => clearTimeout(id));
-    introTimers = [];
-    const prev = document.getElementById('apple-intro-overlay');
-    if (prev) prev.remove();
+    cleanupIntroAnimation();
 
     const user = state.data.user;
     const today = todayKey();
@@ -2697,6 +2712,12 @@
     const kpSt = getKnowledgePointsOnDate(state.data.tasks || [], today);
     const pending = Math.max(0, st.total - st.done);
     const pinnedExam = (state.data.exams || [])[0] || null;
+    const styleId = state.stylePack || 'apple';
+    const introStyle = state.prefs.introStyle === 'classic' ? 'classic' : 'themed';
+    const exitMode = ['default', 'timed', 'hold'].includes(state.prefs.introExitMode) ? state.prefs.introExitMode : 'default';
+    const customDurationMs = [1500, 3000, 5000, 8000].includes(Number(state.prefs.introDurationMs)) ? Number(state.prefs.introDurationMs) : 3000;
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const autoDelayMs = exitMode === 'timed' ? customDurationMs : (reduced ? 1000 : (introStyle === 'themed' ? 2400 : 1900));
 
     const pillParts = [];
     if (st.total > 0) {
@@ -2710,53 +2731,555 @@
     if (pinnedExam) {
       pillParts.push(`距${pinnedExam.name} ${pinnedExam.daysLeft} 天`);
     }
+    const pillText = pillParts.join(' · ');
+    const subText = getSmartIntroSubtitle();
+    const secStr = (customDurationMs / 1000).toFixed(1).replace('.0', '');
 
-    const kicker = state.stylePack === 'xianxia'
-      ? 'SHIXU · 问鼎修行录'
-      : (state.stylePack === 'kitty' ? 'SHIXU · SWEET STUDYOS' : 'SHIXU STUDYOS');
+    // ---------------------------------------------------------------------
+    // Mode 1: Original Classic Scheme A — Apple Intelligence Aurora (100% Preserved)
+    // ---------------------------------------------------------------------
+    if (introStyle === 'classic') {
+      const kicker = styleId === 'xianxia'
+        ? 'SHIXU · 问鼎修行录'
+        : (styleId === 'kitty' ? 'SHIXU · SWEET STUDYOS' : 'SHIXU STUDYOS');
+      const skipHint = exitMode === 'hold'
+        ? '轻触屏幕进入主页'
+        : (exitMode === 'timed' ? `${secStr} 秒后自动进入 · 轻触提前跳过` : '轻触跳过');
+
+      const overlay = document.createElement('div');
+      overlay.id = 'apple-intro-overlay';
+      overlay.className = 'apple-intro-overlay';
+      overlay.dataset.introStyle = 'classic';
+      overlay.dataset.exitMode = exitMode;
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-label', `欢迎回来，${user.name}`);
+      overlay.innerHTML = `
+        <div class="apple-intro-orb apple-intro-orb-1" aria-hidden="true"></div>
+        <div class="apple-intro-orb apple-intro-orb-2" aria-hidden="true"></div>
+        <div class="apple-intro-orb apple-intro-orb-3" aria-hidden="true"></div>
+        <div class="apple-intro-stage">
+          <div class="apple-intro-line apple-intro-kicker">${esc(kicker)}</div>
+          <div class="apple-intro-line apple-intro-d1 apple-intro-greeting">
+            Hi, <span class="apple-intro-name">${esc(user.name)}</span>
+          </div>
+          <div class="apple-intro-line apple-intro-d2 apple-intro-sub">${esc(subText)}</div>
+          <div class="apple-intro-line apple-intro-d3 apple-intro-pill tabular">${esc(pillText)}</div>
+        </div>
+        <div class="apple-intro-skip">${esc(skipHint)}</div>
+      `;
+
+      viewContainer.classList.remove('is-intro-settled');
+      viewContainer.classList.add('is-intro-underlay');
+      document.body.appendChild(overlay);
+
+      let finished = false;
+      const finishClassic = () => {
+        if (finished) return;
+        finished = true;
+        introTimers.forEach((id) => clearTimeout(id));
+        introTimers = [];
+        overlay.classList.add('is-leaving');
+        viewContainer.classList.remove('is-intro-underlay');
+        viewContainer.classList.add('is-intro-settled');
+        introTimers.push(setTimeout(() => {
+          if (overlay.parentNode) overlay.remove();
+          viewContainer.classList.remove('is-intro-settled');
+        }, 620));
+      };
+
+      overlay.addEventListener('click', finishClassic);
+      if (exitMode !== 'hold') {
+        introTimers.push(setTimeout(finishClassic, autoDelayMs));
+      }
+      return;
+    }
+
+    // ---------------------------------------------------------------------
+    // Mode 2: Theme-Matched High-FPS Offline Entrance (Xianxia / Kitty / Apple)
+    // ---------------------------------------------------------------------
+    const isDark = state.theme === 'dark';
+    const promptText = exitMode === 'hold'
+      ? (styleId === 'xianxia' ? '⚔️ 轻触屏幕 · 一剑破境进入' : (styleId === 'kitty' ? '🎀 轻触屏幕 · 解开丝带进入 ♡' : '✦ 轻触屏幕 · 进入今日学习'))
+      : (exitMode === 'timed'
+        ? `${secStr} 秒后自动破幕 · 轻触提前进入`
+        : (styleId === 'xianxia' ? '⚔️ 轻触可提前御剑破幕' : (styleId === 'kitty' ? '🎀 轻触可提前解开丝带' : '✦ 轻触跳过')));
+
+    let innerHtml = '';
+    if (styleId === 'xianxia') {
+      const realm = getXianxiaRealm(user.streak || 0);
+      innerHtml = `
+        <div class="themed-intro-inner ti-xianxia-bg">
+          <div class="ti-xianxia-clouds" aria-hidden="true"></div>
+          <div class="themed-intro-badge ti-rise-1" style="background:rgba(226,184,107,0.12);border:1px solid rgba(226,184,107,0.34);color:#E8C67D;">
+            <span>✦</span><span>时序仙途 · ${esc(realm)}</span><span>✦</span>
+          </div>
+          <div class="themed-intro-center">
+            <div class="ti-formation-wrap" aria-hidden="true">
+              <svg class="ti-spin-slow" viewBox="0 0 220 220" fill="none">
+                <circle cx="110" cy="110" r="98" stroke="#E2B86B" stroke-width="0.95" stroke-dasharray="4 6"/>
+                <circle cx="110" cy="110" r="84" stroke="#53D2B2" stroke-width="1.1" stroke-opacity="0.72"/>
+                <polygon points="110,16 191,157 29,157" stroke="#E2B86B" stroke-width="0.75" stroke-opacity="0.45"/>
+                <polygon points="110,204 29,63 191,63" stroke="#53D2B2" stroke-width="0.75" stroke-opacity="0.45"/>
+              </svg>
+              <svg class="ti-spin-rev" viewBox="0 0 160 160" fill="none">
+                <circle cx="80" cy="80" r="64" stroke="#53D2B2" stroke-width="1" stroke-dasharray="14 8"/>
+                <circle cx="80" cy="80" r="46" stroke="#E2B86B" stroke-width="0.9" stroke-opacity="0.65"/>
+              </svg>
+              <svg class="ti-sword-float" viewBox="0 0 160 160" fill="none">
+                <defs>
+                  <linearGradient id="tiBladeGrad" x1="20" y1="140" x2="142" y2="18" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#2D9B81"/>
+                    <stop offset="45%" stop-color="#A6F6E2"/>
+                    <stop offset="85%" stop-color="#FFFFFF"/>
+                    <stop offset="100%" stop-color="#FFE6A3"/>
+                  </linearGradient>
+                </defs>
+                <path d="M52 108 L138 22 L126 42 L60 112 Z" fill="url(#tiBladeGrad)"/>
+                <path d="M52 108 L138 22 L116 32 L48 100 Z" fill="#FFFFFF" fill-opacity="0.76"/>
+                <line x1="56" y1="104" x2="132" y2="28" stroke="#FFFFFF" stroke-width="1.6"/>
+                <path d="M36 96 C46 106 54 114 64 124 L58 128 C48 118 42 112 32 102 Z" fill="#E8C67D"/>
+                <circle cx="50" cy="110" r="4.5" fill="#53D2B2" stroke="#FFF4CE" stroke-width="1.2"/>
+                <line x1="46" y1="114" x2="26" y2="134" stroke="#8C6239" stroke-width="4.5" stroke-linecap="round"/>
+                <circle cx="24" cy="136" r="4" fill="#E8C67D"/>
+              </svg>
+            </div>
+            <h2 class="themed-intro-title ti-rise-1" style="color:#FFF8E7;letter-spacing:0.05em;text-shadow:0 4px 24px rgba(83,210,178,0.38);">道友 ${esc(user.name)}</h2>
+            <div class="themed-intro-sub ti-rise-2" style="color:#A6DFD0;letter-spacing:0.08em;">${esc(subText)}</div>
+            <div class="themed-intro-pill ti-rise-3 tabular" style="background:rgba(255,255,255,0.07);border:1px solid rgba(226,184,107,0.28);color:#EFE3C2;">${esc(pillText)}</div>
+          </div>
+          <div class="themed-intro-prompt" style="color:#E8C67D;">${esc(promptText)}</div>
+        </div>
+      `;
+    } else if (styleId === 'kitty') {
+      innerHtml = `
+        <div class="themed-intro-inner ti-kitty-bg">
+          <div class="ti-kitty-seam" aria-hidden="true"></div>
+          <div class="themed-intro-badge ti-rise-1" style="background:rgba(255,110,168,0.16);border:1px solid rgba(255,110,168,0.34);color:${isDark ? '#FF9EC5' : '#D9387A'};">
+            ✿ 时序 · 粉萌星愿手账 ✿
+          </div>
+          <div class="themed-intro-center">
+            <div class="ti-bow-float" aria-hidden="true">
+              <svg width="112" height="76" viewBox="0 0 112 76" fill="none">
+                <defs>
+                  <linearGradient id="tiBowPink" x1="0" y1="0" x2="112" y2="76" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#FF5C9E"/>
+                    <stop offset="55%" stop-color="#FF85B8"/>
+                    <stop offset="100%" stop-color="#FFB6D5"/>
+                  </linearGradient>
+                </defs>
+                <path d="M52 38 C32 10, 6 14, 8 38 C10 62, 34 64, 52 42 Z" fill="url(#tiBowPink)"/>
+                <path d="M60 38 C80 10, 106 14, 104 38 C102 62, 78 64, 60 42 Z" fill="url(#tiBowPink)"/>
+                <path d="M46 44 L30 72 L44 66 L54 46 Z" fill="#FF75AE" opacity="0.9"/>
+                <path d="M66 44 L82 72 L68 66 L58 46 Z" fill="#FF75AE" opacity="0.9"/>
+                <rect x="46" y="28" width="20" height="22" rx="9" fill="#FF4B91" stroke="#FFFFFF" stroke-width="2"/>
+                <circle cx="28" cy="36" r="4" fill="#FFFFFF" fill-opacity="0.45"/>
+                <circle cx="84" cy="36" r="4" fill="#FFFFFF" fill-opacity="0.45"/>
+              </svg>
+            </div>
+            <h2 class="themed-intro-title ti-rise-1">Hi，${esc(user.name)} ♡</h2>
+            <div class="themed-intro-sub ti-rise-2" style="color:${isDark ? '#F4A9C8' : '#A64D74'};">${esc(subText)}</div>
+            <div class="themed-intro-pill ti-rise-3 tabular" style="background:${isDark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.80)'};border:1px solid rgba(255,110,168,0.28);">${esc(pillText)}</div>
+          </div>
+          <div class="themed-intro-prompt" style="color:${isDark ? '#FF9EC5' : '#D9387A'};">${esc(promptText)}</div>
+        </div>
+      `;
+    } else {
+      innerHtml = `
+        <div class="themed-intro-inner ti-apple-bg">
+          <div class="ti-apple-edge-wrap" aria-hidden="true">
+            <div class="ti-apple-edge-glow"></div>
+            <div class="ti-apple-edge-mask"></div>
+          </div>
+          <div class="themed-intro-badge ti-rise-1" style="background:${isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,113,227,0.08)'};color:${isDark ? '#70B5FF' : '#0071E3'};">
+            SHIXU STUDYOS · SPATIAL
+          </div>
+          <div class="themed-intro-center">
+            <svg width="174" height="70" viewBox="0 0 210 84" fill="none" style="margin-bottom:10px;" aria-hidden="true">
+              <defs>
+                <linearGradient id="tiHelloStroke" x1="0" y1="42" x2="210" y2="42" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#0A84FF"/>
+                  <stop offset="50%" stop-color="#9E6BFF"/>
+                  <stop offset="100%" stop-color="#FF5C9E"/>
+                </linearGradient>
+              </defs>
+              <path class="ti-apple-hello-path"
+                d="M20 58 C24 38, 30 16, 36 16 C38 16, 32 48, 28 60 M28 40 C38 36, 48 34, 52 40 C55 44, 48 59, 55 59 C63 59, 76 48, 82 39 C86 33, 76 31, 72 40 C68 49, 74 60, 86 58 C97 56, 108 38, 114 20 C118 10, 110 10, 106 24 C101 40, 100 58, 110 58 C120 58, 130 38, 136 20 C140 10, 132 10, 128 24 C123 40, 122 58, 132 58 C142 58, 152 48, 158 40 C166 30, 180 34, 178 46 C176 58, 160 60, 156 48 C153 39, 166 34, 186 42"
+                stroke="url(#tiHelloStroke)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <h2 class="themed-intro-title ti-rise-1">Hi, ${esc(user.name)}</h2>
+            <div class="themed-intro-sub ti-rise-2" style="color:${isDark ? '#A1A1AA' : '#686870'};">${esc(subText)}</div>
+            <div class="themed-intro-pill ti-rise-3 tabular" style="background:${isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.84)'};border:1px solid ${isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.06)'};">${esc(pillText)}</div>
+          </div>
+          <div class="themed-intro-prompt" style="color:${isDark ? '#70B5FF' : '#0071E3'};">${esc(promptText)}</div>
+        </div>
+      `;
+    }
 
     const overlay = document.createElement('div');
     overlay.id = 'apple-intro-overlay';
-    overlay.className = 'apple-intro-overlay';
+    overlay.className = 'apple-intro-overlay is-themed-intro';
+    overlay.dataset.introStyle = 'themed';
+    overlay.dataset.introTheme = styleId;
+    overlay.dataset.exitMode = exitMode;
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-label', `欢迎回来，${user.name}`);
+
+    let curtainHtml = '';
+    if (styleId === 'xianxia') {
+      curtainHtml = `
+        <div class="themed-intro-half themed-split-diag-tl">${innerHtml}</div>
+        <div class="themed-intro-half themed-split-diag-br">${innerHtml}</div>
+      `;
+    } else if (styleId === 'kitty') {
+      curtainHtml = `
+        <div class="themed-intro-half themed-split-vert-l">${innerHtml}</div>
+        <div class="themed-intro-half themed-split-vert-r">${innerHtml}</div>
+      `;
+    } else {
+      curtainHtml = `<div class="themed-intro-single">${innerHtml}</div>`;
+    }
+
     overlay.innerHTML = `
-      <div class="apple-intro-orb apple-intro-orb-1" aria-hidden="true"></div>
-      <div class="apple-intro-orb apple-intro-orb-2" aria-hidden="true"></div>
-      <div class="apple-intro-orb apple-intro-orb-3" aria-hidden="true"></div>
-      <div class="apple-intro-stage">
-        <div class="apple-intro-line apple-intro-kicker">${esc(kicker)}</div>
-        <div class="apple-intro-line apple-intro-d1 apple-intro-greeting">
-          Hi, <span class="apple-intro-name">${esc(user.name)}</span>
-        </div>
-        <div class="apple-intro-line apple-intro-d2 apple-intro-sub">${esc(getSmartIntroSubtitle())}</div>
-        <div class="apple-intro-line apple-intro-d3 apple-intro-pill tabular">${esc(pillParts.join(' · '))}</div>
-      </div>
-      <div class="apple-intro-skip">轻触跳过</div>
+      ${curtainHtml}
+      <canvas class="themed-intro-canvas" id="themed-intro-canvas" aria-hidden="true"></canvas>
+      <div class="themed-intro-sword-layer" id="themed-intro-sword-layer" aria-hidden="true"></div>
     `;
 
     viewContainer.classList.remove('is-intro-settled');
     viewContainer.classList.add('is-intro-underlay');
     document.body.appendChild(overlay);
 
-    let finished = false;
-    const finish = () => {
-      if (finished) return;
-      finished = true;
+    // 60fps Offline Canvas Particle & Energy Engine
+    const cv = overlay.querySelector('#themed-intro-canvas');
+    const cctx = cv ? cv.getContext('2d') : null;
+    const swordLayer = overlay.querySelector('#themed-intro-sword-layer');
+    let cw = window.innerWidth || 375;
+    let ch = window.innerHeight || 667;
+    if (cv && cctx) {
+      const dpr = Math.min(window.devicePixelRatio || 2, 2);
+      cv.width = cw * dpr;
+      cv.height = ch * dpr;
+      cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    const particles = [];
+    const slashBeams = [];
+    const ripples = [];
+    const startTs = performance.now();
+    let phase = 'playing';
+
+    if (!reduced) {
+      if (styleId === 'xianxia') {
+        for (let i = 0; i < 32; i++) {
+          particles.push({
+            kind: 'qi',
+            x: Math.random() * cw,
+            y: Math.random() * ch,
+            vx: (Math.random() - 0.5) * 0.35,
+            vy: -(0.35 + Math.random() * 0.85),
+            r: 1.2 + Math.random() * 2.4,
+            alpha: 0.25 + Math.random() * 0.65,
+            color: Math.random() > 0.38 ? '#64E6C6' : '#F2CA74',
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      } else if (styleId === 'kitty') {
+        for (let i = 0; i < 32; i++) {
+          particles.push({
+            kind: 'petal',
+            x: Math.random() * cw,
+            y: Math.random() * ch,
+            vx: -0.45 + Math.random() * 0.9,
+            vy: 0.55 + Math.random() * 1.15,
+            size: 5 + Math.random() * 6,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.05,
+            flip: Math.random() * Math.PI * 2,
+            vflip: 0.03 + Math.random() * 0.04,
+            color: Math.random() > 0.3 ? '#FF8EBC' : '#FFC4DC',
+            alpha: 0.5 + Math.random() * 0.45
+          });
+        }
+      } else {
+        for (let i = 0; i < 16; i++) {
+          particles.push({
+            kind: 'bokeh',
+            x: Math.random() * cw,
+            y: Math.random() * ch,
+            vx: (Math.random() - 0.5) * 0.28,
+            vy: (Math.random() - 0.5) * 0.28,
+            r: 1.5 + Math.random() * 2.4,
+            alpha: 0.16 + Math.random() * 0.26,
+            color: ['#0A84FF', '#9E6BFF', '#FF5C9E'][i % 3],
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+    }
+
+    function renderFrame(now) {
+      if (!overlay.parentNode) return;
+      introRafId = requestAnimationFrame(renderFrame);
+      if (!cctx) return;
+      cctx.clearRect(0, 0, cw, ch);
+
+      // Subtle countdown progress ring at top-right when in timed mode
+      if (phase === 'playing' && exitMode === 'timed') {
+        const pct = Math.min(1, (now - startTs) / autoDelayMs);
+        const rx = cw - 28;
+        const ry = 32;
+        cctx.save();
+        cctx.beginPath();
+        cctx.arc(rx, ry, 11, 0, Math.PI * 2);
+        cctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        cctx.lineWidth = 2.2;
+        cctx.stroke();
+        cctx.beginPath();
+        cctx.arc(rx, ry, 11, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2);
+        cctx.strokeStyle = styleId === 'xianxia' ? '#64E6C6' : (styleId === 'kitty' ? '#FF5C9E' : '#0A84FF');
+        cctx.lineWidth = 2.4;
+        cctx.lineCap = 'round';
+        cctx.stroke();
+        cctx.restore();
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        if (pt.kind === 'qi' || pt.kind === 'bokeh') {
+          pt.x += pt.vx + Math.sin(now * 0.0014 + pt.phase) * 0.25;
+          pt.y += pt.vy;
+          if (pt.y < -10) { pt.y = ch + 10; pt.x = Math.random() * cw; }
+          if (pt.x < -10) pt.x = cw + 10;
+          if (pt.x > cw + 10) pt.x = -10;
+          const a = pt.alpha * (0.65 + 0.35 * Math.sin(now * 0.003 + pt.phase));
+          cctx.save();
+          cctx.globalAlpha = phase === 'exiting' ? a * 0.45 : a;
+          cctx.fillStyle = pt.color;
+          cctx.shadowColor = pt.color;
+          cctx.shadowBlur = 8;
+          cctx.beginPath();
+          cctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          cctx.fill();
+          cctx.restore();
+        } else if (pt.kind === 'petal') {
+          pt.x += pt.vx + Math.sin(now * 0.0018 + pt.flip) * 0.45;
+          pt.y += pt.vy;
+          pt.rot += pt.vrot;
+          pt.flip += pt.vflip;
+          if (pt.y > ch + 14) { pt.y = -14; pt.x = Math.random() * cw; }
+          if (pt.x < -14) pt.x = cw + 14;
+          if (pt.x > cw + 14) pt.x = -14;
+          cctx.save();
+          cctx.translate(pt.x, pt.y);
+          cctx.rotate(pt.rot);
+          cctx.scale(1, Math.cos(pt.flip) * 0.7 + 0.35);
+          cctx.globalAlpha = phase === 'exiting' ? pt.alpha * 0.45 : pt.alpha;
+          cctx.fillStyle = pt.color;
+          cctx.beginPath();
+          cctx.moveTo(0, -pt.size);
+          cctx.bezierCurveTo(pt.size * 0.85, -pt.size * 0.4, pt.size * 0.7, pt.size * 0.7, 0, pt.size);
+          cctx.bezierCurveTo(-pt.size * 0.7, pt.size * 0.7, -pt.size * 0.85, -pt.size * 0.4, 0, -pt.size);
+          cctx.fill();
+          cctx.restore();
+        } else if (pt.kind === 'spark') {
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          pt.vx *= 0.96;
+          pt.vy *= 0.96;
+          pt.alpha -= pt.decay;
+          if (pt.alpha <= 0) { particles.splice(i, 1); continue; }
+          cctx.save();
+          cctx.globalAlpha = pt.alpha;
+          cctx.fillStyle = pt.color;
+          cctx.shadowColor = pt.color;
+          cctx.shadowBlur = 10;
+          cctx.beginPath();
+          cctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          cctx.fill();
+          cctx.restore();
+        } else if (pt.kind === 'petalBurst') {
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          pt.vy += 0.06;
+          pt.vx *= 0.98;
+          pt.rot += pt.vrot;
+          pt.alpha -= pt.decay;
+          if (pt.alpha <= 0) { particles.splice(i, 1); continue; }
+          cctx.save();
+          cctx.translate(pt.x, pt.y);
+          cctx.rotate(pt.rot);
+          cctx.globalAlpha = pt.alpha;
+          cctx.fillStyle = pt.color;
+          cctx.beginPath();
+          cctx.ellipse(0, 0, pt.size * 0.65, pt.size * 0.38, 0, 0, Math.PI * 2);
+          cctx.fill();
+          cctx.restore();
+        }
+      }
+
+      for (let i = slashBeams.length - 1; i >= 0; i--) {
+        const sb = slashBeams[i];
+        sb.progress = Math.min(1, sb.progress + 0.12);
+        if (sb.progress >= 1) sb.alpha -= 0.05;
+        if (sb.alpha <= 0) { slashBeams.splice(i, 1); continue; }
+        const x2 = cw * sb.progress;
+        const y2 = ch * (1 - sb.progress);
+        cctx.save();
+        cctx.globalAlpha = sb.alpha;
+        cctx.strokeStyle = '#64E6C6';
+        cctx.shadowColor = '#64E6C6';
+        cctx.shadowBlur = 24;
+        cctx.lineWidth = 10 * sb.alpha;
+        cctx.lineCap = 'round';
+        cctx.beginPath();
+        cctx.moveTo(0, ch);
+        cctx.lineTo(x2, y2);
+        cctx.stroke();
+        cctx.strokeStyle = '#FFFFFF';
+        cctx.shadowColor = '#FFFFFF';
+        cctx.shadowBlur = 12;
+        cctx.lineWidth = 3.6 * sb.alpha;
+        cctx.beginPath();
+        cctx.moveTo(0, ch);
+        cctx.lineTo(x2, y2);
+        cctx.stroke();
+        cctx.restore();
+      }
+
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += (rp.maxR - rp.r) * 0.13 + 8;
+        rp.alpha -= 0.034;
+        if (rp.alpha <= 0) { ripples.splice(i, 1); continue; }
+        cctx.save();
+        cctx.globalAlpha = rp.alpha;
+        cctx.strokeStyle = '#0A84FF';
+        cctx.shadowColor = '#9E6BFF';
+        cctx.shadowBlur = 18;
+        cctx.lineWidth = 3;
+        cctx.beginPath();
+        cctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        cctx.stroke();
+        cctx.restore();
+      }
+    }
+
+    if (cctx) {
+      introRafId = requestAnimationFrame(renderFrame);
+    }
+
+    const finishThemed = () => {
+      if (phase !== 'playing') return;
+      phase = 'exiting';
       introTimers.forEach((id) => clearTimeout(id));
       introTimers = [];
-      overlay.classList.add('is-leaving');
+      overlay.style.pointerEvents = 'none';
+
+      if (styleId === 'xianxia') {
+        if (swordLayer && !reduced) {
+          swordLayer.innerHTML = `
+            <svg id="ti-flying-sword" width="220" height="220" viewBox="0 0 160 160" fill="none"
+              style="position:absolute;left:-150px;bottom:-150px;filter:drop-shadow(0 0 22px #7CF8D8);">
+              <path d="M40 120 L146 14 L132 40 L52 124 Z" fill="#FFFFFF"/>
+              <path d="M40 120 L146 14 L120 26 L36 110 Z" fill="#64E6C6"/>
+              <path d="M26 106 L58 138 L52 142 L22 112 Z" fill="#F2CA74"/>
+              <line x1="36" y1="124" x2="14" y2="146" stroke="#A67442" stroke-width="5" stroke-linecap="round"/>
+            </svg>
+          `;
+          const fs = swordLayer.querySelector('#ti-flying-sword');
+          if (fs && typeof fs.animate === 'function') {
+            try {
+              fs.animate(
+                [
+                  { transform: 'translate3d(0, 0, 0) scale(0.85)', opacity: 0.9 },
+                  { transform: `translate3d(${cw + 200}px, ${-(ch + 200)}px, 0) scale(1.25)`, opacity: 1 }
+                ],
+                { duration: 290, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
+              );
+            } catch {}
+          }
+        }
+        slashBeams.push({ progress: 0, alpha: 1 });
+        if (!reduced) {
+          for (let i = 0; i < 40; i++) {
+            const t = Math.random();
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 2.4 + Math.random() * 6.5;
+            particles.push({
+              kind: 'spark',
+              x: t * cw,
+              y: (1 - t) * ch,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              r: 1.5 + Math.random() * 3.1,
+              alpha: 1,
+              decay: 0.025 + Math.random() * 0.022,
+              color: Math.random() > 0.4 ? '#FFFFFF' : (Math.random() > 0.45 ? '#64E6C6' : '#F2CA74')
+            });
+          }
+        }
+        introTimers.push(setTimeout(() => {
+          if (appShell && !reduced) {
+            appShell.classList.add('is-sword-impact');
+            setTimeout(() => appShell.classList.remove('is-sword-impact'), 260);
+          }
+          overlay.classList.add('is-slashing');
+          viewContainer.classList.remove('is-intro-underlay');
+          viewContainer.classList.add('is-intro-settled');
+        }, reduced ? 20 : 110));
+
+        introTimers.push(setTimeout(() => {
+          cleanupIntroAnimation();
+          viewContainer.classList.remove('is-intro-settled');
+        }, 880));
+        return;
+      }
+
+      if (styleId === 'kitty') {
+        if (!reduced) {
+          for (let i = 0; i < 38; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 2.2 + Math.random() * 5.2;
+            particles.push({
+              kind: 'petalBurst',
+              x: cw * 0.5,
+              y: ch * 0.46,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 1.2,
+              size: 6 + Math.random() * 7,
+              rot: Math.random() * Math.PI * 2,
+              vrot: (Math.random() - 0.5) * 0.16,
+              alpha: 1,
+              decay: 0.018 + Math.random() * 0.014,
+              color: ['#FF6EA8', '#FFB3D1', '#FFE1EE', '#FFD580'][i % 4]
+            });
+          }
+        }
+        overlay.classList.add('is-parting');
+        viewContainer.classList.remove('is-intro-underlay');
+        viewContainer.classList.add('is-intro-settled');
+        introTimers.push(setTimeout(() => {
+          cleanupIntroAnimation();
+          viewContainer.classList.remove('is-intro-settled');
+        }, 820));
+        return;
+      }
+
+      // Apple WWDC Spatial Ripple Depth Zoom-Out
+      ripples.push({ x: cw * 0.5, y: ch * 0.46, r: 12, maxR: Math.max(cw, ch) * 0.9, alpha: 0.85 });
+      overlay.classList.add('is-spatial-exit');
       viewContainer.classList.remove('is-intro-underlay');
       viewContainer.classList.add('is-intro-settled');
       introTimers.push(setTimeout(() => {
-        if (overlay.parentNode) overlay.remove();
+        cleanupIntroAnimation();
         viewContainer.classList.remove('is-intro-settled');
-      }, 620));
+      }, 650));
     };
 
-    overlay.addEventListener('click', finish);
-    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    introTimers.push(setTimeout(finish, reduced ? 900 : 1900));
+    overlay.addEventListener('click', finishThemed);
+    if (exitMode !== 'hold') {
+      introTimers.push(setTimeout(finishThemed, autoDelayMs));
+    }
   }
 
   function openStylePackSheet() {
@@ -4792,6 +5315,9 @@ Script.complete();`;
     const packs = Object.values(STYLE_PACKS);
     let pickedColor = user.color || SYSTEM_COLORS[0];
     let introEnabled = state.prefs.introEnabled !== false;
+    let introStyle = state.prefs.introStyle === 'classic' ? 'classic' : 'themed';
+    let introExitMode = ['default', 'timed', 'hold'].includes(state.prefs.introExitMode) ? state.prefs.introExitMode : 'default';
+    let introDurationMs = [1500, 3000, 5000, 8000].includes(Number(state.prefs.introDurationMs)) ? Number(state.prefs.introDurationMs) : 3000;
     let springMotion = state.prefs.springMotion !== false;
     let heroCompact = Boolean(state.prefs.heroCompact);
     let themeMode = state.prefs.themeMode || 'auto';
@@ -4874,14 +5400,43 @@ Script.complete();`;
             </div>
           </div>
 
-          <div class="modal-group-title">入场动画与物理动效调控</div>
+          <div class="modal-group-title">入场动画与物理动效调控（100% 离线高帧率）</div>
           <div class="modal-group-card">
             <div class="settings-row-item">
               <div>
-                <div style="font-size:14px;font-weight:600;">开启 Apple 极光入场动画</div>
-                <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">全新打开 App 或登录时播放一次，轻触可跳过</div>
+                <div style="font-size:14px;font-weight:600;">开启开屏入场动画</div>
+                <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">全新打开 App 或登录时播放，支持离线 60fps 运行</div>
               </div>
               <button type="button" id="switch-set-intro" class="ios-switch ${introEnabled ? 'is-on' : ''}" role="switch" aria-checked="${introEnabled}"></button>
+            </div>
+
+            <div class="field" style="margin-top:12px;">
+              <label class="field-label">入场动画方案（可随时切回原版方案）</label>
+              <div class="segmented-control" style="width:100%;display:grid;grid-template-columns:1fr 1fr;">
+                <button type="button" class="seg-btn ${introStyle === 'themed' ? 'is-active' : ''}" data-set-intro-style="themed">主题专属高燃</button>
+                <button type="button" class="seg-btn ${introStyle === 'classic' ? 'is-active' : ''}" data-set-intro-style="classic">原版 Apple 极光</button>
+              </div>
+              <div style="font-size:11px;color:var(--text-tertiary);margin-top:5px;line-height:1.45;">
+                「主题专属」随皮肤自动匹配：修仙（青莲剑意一剑斩屏）/ 凯蒂（樱落丝带对开）/ 苹果（光棱手写 Hello）；「原版极光」保留经典极简方案。
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label">驻留与进入方式</label>
+              <div class="segmented-control" style="width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;">
+                <button type="button" class="seg-btn ${introExitMode === 'default' ? 'is-active' : ''}" data-set-intro-exit="default">原始默认</button>
+                <button type="button" class="seg-btn ${introExitMode === 'timed' ? 'is-active' : ''}" data-set-intro-exit="timed">定时自动</button>
+                <button type="button" class="seg-btn ${introExitMode === 'hold' ? 'is-active' : ''}" data-set-intro-exit="hold">常亮点击进入</button>
+              </div>
+            </div>
+
+            <div class="field ${introExitMode === 'timed' ? '' : 'hidden'}" id="settings-intro-dur-wrap">
+              <label class="field-label">定时自动进入间隔时长</label>
+              <div class="chip-row">
+                ${[1500, 3000, 5000, 8000].map((ms) => `
+                  <button type="button" class="choice-chip ${introDurationMs === ms ? 'is-selected' : ''}" data-set-intro-dur="${ms}">${(ms / 1000).toFixed(1).replace('.0', '')} 秒</button>
+                `).join('')}
+              </div>
             </div>
 
             <div class="settings-row-item" style="margin-top:8px;">
@@ -4906,7 +5461,7 @@ Script.complete();`;
             </div>
 
             <button type="button" id="btn-preview-apple-intro" class="btn-secondary btn-block" style="color:var(--accent);">
-              ▶ 立即预览入场动画效果
+              ▶ 立即预览当前入场动画效果
             </button>
           </div>
 
@@ -5018,7 +5573,39 @@ Script.complete();`;
       saveUserPrefs({ introEnabled });
       swIntro.classList.toggle('is-on', introEnabled);
       swIntro.setAttribute('aria-checked', String(introEnabled));
-      showHud(introEnabled ? '已开启 Apple 极光入场动画' : '已关闭入场动画，下次将直接进入首页');
+      showHud(introEnabled ? '已开启开屏入场动画' : '已关闭入场动画，下次将直接进入首页');
+    });
+
+    modalPage.querySelectorAll('[data-set-intro-style]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        introStyle = btn.dataset.setIntroStyle === 'classic' ? 'classic' : 'themed';
+        saveUserPrefs({ introStyle });
+        modalPage.querySelectorAll('[data-set-intro-style]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        showHud(introStyle === 'classic' ? '已切换为原版 Apple 极光入场方案' : '已切换为主题专属高燃入场动画');
+      });
+    });
+
+    const durWrap = document.getElementById('settings-intro-dur-wrap');
+    modalPage.querySelectorAll('[data-set-intro-exit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        introExitMode = ['default', 'timed', 'hold'].includes(btn.dataset.setIntroExit) ? btn.dataset.setIntroExit : 'default';
+        saveUserPrefs({ introExitMode });
+        modalPage.querySelectorAll('[data-set-intro-exit]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        if (durWrap) durWrap.classList.toggle('hidden', introExitMode !== 'timed');
+        const label = introExitMode === 'hold'
+          ? '常亮驻留（轻触屏幕破幕进入）'
+          : (introExitMode === 'timed' ? `定时自动进入（${(introDurationMs / 1000).toFixed(1).replace('.0', '')} 秒）` : '原始默认智能节奏');
+        showHud(`入场退出方式已设为：${label}`);
+      });
+    });
+
+    modalPage.querySelectorAll('[data-set-intro-dur]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        introDurationMs = Number(btn.dataset.setIntroDur) || 3000;
+        saveUserPrefs({ introDurationMs });
+        modalPage.querySelectorAll('[data-set-intro-dur]').forEach((b) => b.classList.toggle('is-selected', b === btn));
+        showHud(`定时入场驻留已设为 ${(introDurationMs / 1000).toFixed(1).replace('.0', '')} 秒`);
+      });
     });
 
     const swSpring = document.getElementById('switch-set-spring');
@@ -5045,7 +5632,12 @@ Script.complete();`;
 
     document.getElementById('btn-preview-apple-intro').addEventListener('click', () => {
       blurActiveInput();
-      saveUserPrefs({ introSubtitle: introSubInput.value.trim().slice(0, 32) });
+      saveUserPrefs({
+        introStyle,
+        introExitMode,
+        introDurationMs,
+        introSubtitle: introSubInput.value.trim().slice(0, 32)
+      });
       closeSheet();
       setTimeout(() => playAppleIntroAnimation({ force: true }), 80);
     });
@@ -5097,6 +5689,9 @@ Script.complete();`;
       saving = true;
       saveUserPrefs({
         introEnabled,
+        introStyle,
+        introExitMode,
+        introDurationMs,
         springMotion,
         heroCompact,
         introSubtitle: nextSub,

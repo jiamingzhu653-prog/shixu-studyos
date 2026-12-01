@@ -4676,6 +4676,327 @@ html.reduce-motion .task-spark-dot {
   }
 }
 
+/* ==========================================================================
+   v22 Upgrade: Theme-Matched High-FPS Entrance Animations
+   (Xianxia Sword-Slash Split / Kitty Sakura-Ribbon / Apple WWDC Hello)
+   ========================================================================== */
+
+.apple-intro-overlay.is-themed-intro {
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+.themed-intro-half,
+.themed-intro-single {
+  position: absolute;
+  inset: 0;
+  will-change: transform, opacity;
+  transition: transform 760ms cubic-bezier(0.22, 1, 0.36, 1), opacity 660ms ease;
+}
+
+/* Xianxia 45-degree diagonal sword-cut curtain split */
+.themed-split-diag-tl {
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  -webkit-clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.themed-split-diag-br {
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  -webkit-clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+.apple-intro-overlay.is-slashing .themed-split-diag-tl {
+  transform: translate3d(-56%, -44%, 0) rotate(-3.2deg);
+  opacity: 0;
+}
+
+.apple-intro-overlay.is-slashing .themed-split-diag-br {
+  transform: translate3d(56%, 44%, 0) rotate(3.2deg);
+  opacity: 0;
+}
+
+/* Kitty center vertical silk-ribbon parting split */
+.themed-split-vert-l {
+  clip-path: polygon(0 0, 50.4% 0, 50.4% 100%, 0 100%);
+  -webkit-clip-path: polygon(0 0, 50.4% 0, 50.4% 100%, 0 100%);
+}
+
+.themed-split-vert-r {
+  clip-path: polygon(49.6% 0, 100% 0, 100% 100%, 49.6% 100%);
+  -webkit-clip-path: polygon(49.6% 0, 100% 0, 100% 100%, 49.6% 100%);
+}
+
+.apple-intro-overlay.is-parting .themed-split-vert-l {
+  transform: translate3d(-102%, 0, 0);
+  opacity: 0;
+}
+
+.apple-intro-overlay.is-parting .themed-split-vert-r {
+  transform: translate3d(102%, 0, 0);
+  opacity: 0;
+}
+
+/* Apple WWDC Spatial depth zoom-out */
+.apple-intro-overlay.is-spatial-exit .themed-intro-single {
+  transform: scale(1.11);
+  filter: blur(12px);
+  opacity: 0;
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1), filter 560ms ease, opacity 520ms ease;
+}
+
+.themed-intro-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.themed-intro-sword-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
+  overflow: hidden;
+}
+
+.themed-intro-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(48px + var(--safe-top)) 24px calc(38px + var(--safe-bottom));
+  text-align: center;
+}
+
+.themed-intro-center {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 340px;
+}
+
+.themed-intro-badge {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.themed-intro-title {
+  margin: 0;
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.themed-intro-sub {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 500;
+}
+
+.themed-intro-pill {
+  margin-top: 20px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.themed-intro-prompt {
+  position: relative;
+  z-index: 2;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  animation: themedPromptBreath 2.2s ease-in-out infinite;
+}
+
+@keyframes themedPromptBreath {
+  0%, 100% { opacity: 0.56; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-2px); }
+}
+
+@keyframes themedTitleRise {
+  0% { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.97); filter: blur(4px); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+}
+
+.ti-rise-1 { animation: themedTitleRise 680ms cubic-bezier(0.22, 1, 0.36, 1) 100ms both; }
+.ti-rise-2 { animation: themedTitleRise 680ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both; }
+.ti-rise-3 { animation: themedTitleRise 680ms cubic-bezier(0.22, 1, 0.36, 1) 440ms both; }
+
+/* Xianxia Visuals */
+.ti-xianxia-bg {
+  background: radial-gradient(circle at 50% 42%, #19413A 0%, #0E2320 48%, #070F0E 100%);
+  color: #F5EEDB;
+}
+
+.ti-xianxia-clouds {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.38;
+  background:
+    radial-gradient(ellipse 75% 42% at 18% 22%, rgba(77, 196, 165, 0.28), transparent 70%),
+    radial-gradient(ellipse 65% 45% at 86% 78%, rgba(226, 184, 107, 0.22), transparent 70%);
+}
+
+.ti-formation-wrap {
+  position: relative;
+  width: 204px;
+  height: 204px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.ti-spin-slow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.56;
+  animation: tiSpinCW 24s linear infinite;
+}
+
+.ti-spin-rev {
+  position: absolute;
+  width: 144px;
+  height: 144px;
+  opacity: 0.72;
+  animation: tiSpinCCW 34s linear infinite;
+}
+
+.ti-sword-float {
+  position: relative;
+  z-index: 2;
+  width: 142px;
+  height: 142px;
+  filter: drop-shadow(0 0 18px rgba(83, 210, 178, 0.62));
+  animation: tiSwordFloat 3.4s ease-in-out infinite;
+}
+
+@keyframes tiSpinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes tiSpinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+@keyframes tiSwordFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-32deg); }
+  50% { transform: translate3d(0, -8px, 0) rotate(-30deg); }
+}
+
+@keyframes tiSwordImpactShake {
+  0% { transform: translate3d(0, 0, 0); }
+  22% { transform: translate3d(-3px, 2px, 0); }
+  48% { transform: translate3d(3px, -2px, 0); }
+  74% { transform: translate3d(-1.5px, 1px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.app-shell.is-sword-impact {
+  animation: tiSwordImpactShake 240ms ease-out;
+}
+
+/* Kitty Visuals */
+.ti-kitty-bg {
+  background: radial-gradient(circle at 50% 34%, #FFF9FB 0%, #FFE4EF 52%, #FFD1E4 100%);
+  color: #4A1D32;
+}
+
+html[data-theme="dark"] .ti-kitty-bg {
+  background: radial-gradient(circle at 50% 36%, #3A1A29 0%, #200E17 55%, #12080D 100%);
+  color: #FFEAF3;
+}
+
+.ti-kitty-seam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, transparent, #FF6EA8, #FFB3D1, transparent);
+  opacity: 0.36;
+  pointer-events: none;
+}
+
+.ti-bow-float {
+  margin-bottom: 18px;
+  filter: drop-shadow(0 10px 22px rgba(255, 92, 158, 0.32));
+  animation: tiBowFloat 3.1s ease-in-out infinite;
+}
+
+@keyframes tiBowFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -6px, 0) scale(1.03); }
+}
+
+/* Apple WWDC Spatial Hello Visuals */
+.ti-apple-bg {
+  background: #F8F9FC;
+  color: #161618;
+}
+
+html[data-theme="dark"] .ti-apple-bg {
+  background: #050508;
+  color: #F5F5F7;
+}
+
+.ti-apple-edge-wrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ti-apple-edge-glow {
+  position: absolute;
+  inset: -45%;
+  background: conic-gradient(from 0deg, #0A84FF, #BF5AF2, #FF375F, #FF9F0A, #30D158, #0A84FF);
+  filter: blur(28px);
+  opacity: 0.68;
+  animation: tiSpinCW 5.6s linear infinite;
+}
+
+.ti-apple-edge-mask {
+  position: absolute;
+  inset: 4px;
+  border-radius: 28px;
+  background: radial-gradient(circle at 50% 32%, #FFFFFF 0%, #F2F5FC 74%);
+}
+
+html[data-theme="dark"] .ti-apple-edge-mask {
+  background: radial-gradient(circle at 50% 32%, #121526 0%, #050508 72%);
+}
+
+.ti-apple-hello-path {
+  stroke-dasharray: 520;
+  stroke-dashoffset: 520;
+  animation: tiDrawHello 1.45s cubic-bezier(0.22, 1, 0.36, 1) 120ms forwards;
+}
+
+@keyframes tiDrawHello {
+  to { stroke-dashoffset: 0; }
+}
+
+
 
 
 
