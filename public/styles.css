@@ -5057,6 +5057,194 @@ html[data-theme="dark"] .ti-apple-edge-mask {
   to { stroke-dashoffset: 0; }
 }
 
+/* v24 Donghua Illustrated Xianxia Sword Mist-Parting Intro */
+.apple-intro-overlay.is-xianxia-anime {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  cursor: pointer;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ti-xa-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ti-xa-copy {
+  position: absolute;
+  left: max(26px, env(safe-area-inset-left, 0px) + 22px);
+  top: 50%;
+  max-width: min(56vw, 270px);
+  text-align: left;
+  transform: translate3d(0, -54%, 0);
+  z-index: 4;
+  pointer-events: none;
+  color: rgba(242, 247, 244, 0.96);
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.apple-intro-overlay.is-xa-leaving .ti-xa-copy {
+  opacity: 0;
+  transform: translate3d(-18px, -58%, 0);
+}
+
+.ti-xa-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.ti-xa-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  border: 1.5px solid rgba(196, 75, 68, 0.85);
+  color: rgba(232, 108, 98, 0.96);
+  background: rgba(158, 42, 38, 0.18);
+  font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 14px rgba(196, 75, 68, 0.22);
+}
+
+.ti-xa-realm {
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  color: rgba(196, 224, 214, 0.78);
+  text-transform: uppercase;
+}
+
+.ti-xa-title {
+  margin: 0;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+  font-size: clamp(32px, 8.6vw, 44px);
+  font-weight: 600;
+  line-height: 1.16;
+  letter-spacing: 0.16em;
+  color: rgba(244, 248, 245, 0.97);
+  text-shadow: 0 6px 26px rgba(4, 13, 14, 0.72);
+}
+
+.ti-xa-user {
+  margin-top: 8px;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+  font-size: 15px;
+  letter-spacing: 0.14em;
+  color: #E5C687;
+  text-shadow: 0 2px 12px rgba(4, 13, 14, 0.7);
+}
+
+.ti-xa-rule {
+  width: 52px;
+  height: 1px;
+  margin: 14px 0;
+  background: linear-gradient(90deg, rgba(218, 194, 136, 0.88), rgba(164, 214, 200, 0.08));
+}
+
+.ti-xa-sub {
+  font-size: 13px;
+  line-height: 1.65;
+  letter-spacing: 0.08em;
+  color: rgba(214, 232, 226, 0.86);
+  text-shadow: 0 2px 12px rgba(4, 13, 14, 0.72);
+}
+
+.ti-xa-pill {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  color: rgba(232, 240, 236, 0.92);
+  background: rgba(10, 24, 25, 0.50);
+  border: 1px solid rgba(215, 192, 134, 0.28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.ti-xa-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(30px, env(safe-area-inset-bottom, 0px) + 22px);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+  transition: opacity 300ms ease, transform 340ms ease;
+}
+
+.apple-intro-overlay.is-xa-leaving .ti-xa-hint {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+}
+
+.ti-xa-hint-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(10, 24, 25, 0.54);
+  border: 1px solid rgba(190, 224, 214, 0.26);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: rgba(232, 244, 240, 0.92);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
+
+.ti-xa-pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #9FE2CF;
+  box-shadow: 0 0 10px rgba(159, 226, 207, 0.85);
+  animation: tiXaDotPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes tiXaDotPulse {
+  0%, 100% { opacity: 0.45; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+.ti-xa-autobar {
+  width: 112px;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.ti-xa-autobar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(164, 224, 206, 0.5), rgba(235, 214, 158, 0.95));
+}
+
+@media (min-width: 640px) {
+  .ti-xa-copy {
+    left: max(12vw, 64px);
+    max-width: 340px;
+  }
+}
+
+
 
 
 
