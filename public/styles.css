@@ -2569,76 +2569,82 @@ input:focus-visible {
    3. Xianxia Guofeng Cultivation (data-style="xianxia" — Jade Parchment & Obsidian Gold)
    ========================================================================== */
 
-/* --- Theme Pack 2: Hello Kitty Pastel Sweet (Light & Dark) --- */
+/* --- Theme Pack 2: Hello Kitty Eye-Care Morandi Rose & Oat Milk (Light & Dark) --- */
 html[data-style="kitty"] {
-  --bg-canvas: #FFF5F8;
-  --bg-page-outer: #FCEAF0;
-  --bg-surface: #FFFFFF;
-  --bg-surface-secondary: #FFEBF2;
-  --bg-surface-hover: #FFF9FB;
-  --bg-frosted: rgba(255, 245, 248, 0.84);
-  --bg-frosted-strong: rgba(255, 255, 255, 0.92);
-  --bg-sheet: #FFF7FA;
+  --bg-canvas: #FAF5F4;
+  --bg-page-outer: #F2EAE9;
+  --bg-surface: #FFFCFB;
+  --bg-surface-secondary: #F3E9EA;
+  --bg-surface-hover: #FBF4F5;
+  --bg-frosted: rgba(250, 245, 244, 0.86);
+  --bg-frosted-strong: rgba(255, 252, 251, 0.94);
+  --bg-sheet: #FBF6F5;
 
-  --text-primary: #3D1F2D;
-  --text-secondary: #8A5C70;
-  --text-tertiary: #B38A9B;
+  --text-primary: #3A2A30;
+  --text-secondary: #6F5861;
+  --text-tertiary: #876E78;
 
-  --border-hairline: rgba(235, 76, 134, 0.13);
-  --border-separator: rgba(235, 76, 134, 0.14);
-  --shadow-card: 0 4px 18px rgba(235, 76, 134, 0.08), 0 1px 3px rgba(235, 76, 134, 0.05);
-  --shadow-hero: 0 14px 32px rgba(244, 67, 132, 0.25), 0 2px 8px rgba(244, 67, 132, 0.14);
+  --border-hairline: rgba(184, 100, 124, 0.13);
+  --border-separator: rgba(184, 100, 124, 0.14);
+  --shadow-card: 0 3px 16px rgba(138, 78, 96, 0.065), 0 1px 3px rgba(138, 78, 96, 0.04);
+  --shadow-hero: 0 12px 28px rgba(184, 100, 124, 0.22), 0 2px 8px rgba(184, 100, 124, 0.12);
 
-  --accent: #F04383;
-  --accent-hover: #FF5795;
-  --accent-soft: rgba(240, 67, 131, 0.12);
-  --green: #38C976;
-  --orange: #FF8F5E;
-  --red: #F2436B;
+  --accent: #C86D85;
+  --accent-hover: #B85C75;
+  --accent-soft: rgba(200, 109, 133, 0.12);
+  --green: #4E9F76;
+  --green-soft: rgba(78, 159, 118, 0.13);
+  --orange: #D98A5F;
+  --orange-soft: rgba(217, 138, 95, 0.13);
+  --red: #C85A6E;
+  --red-soft: rgba(200, 90, 110, 0.12);
 
   --radius-md: 20px;
   --radius-lg: 26px;
 }
 
 html[data-style="kitty"][data-theme="dark"] {
-  --bg-canvas: #160D12;
-  --bg-page-outer: #10080C;
-  --bg-surface: #24161E;
-  --bg-surface-secondary: #331F2A;
-  --bg-surface-hover: #2C1B24;
-  --bg-frosted: rgba(24, 14, 19, 0.84);
-  --bg-frosted-strong: rgba(36, 22, 30, 0.92);
-  --bg-sheet: #21141B;
+  --bg-canvas: #191416;
+  --bg-page-outer: #120E10;
+  --bg-surface: #241D20;
+  --bg-surface-secondary: #30262A;
+  --bg-surface-hover: #2B2226;
+  --bg-frosted: rgba(25, 20, 22, 0.86);
+  --bg-frosted-strong: rgba(36, 29, 32, 0.94);
+  --bg-sheet: #211A1D;
 
-  --text-primary: #FFEFF5;
-  --text-secondary: #C89EB0;
-  --text-tertiary: #8E6577;
+  --text-primary: #F0E6E9;
+  --text-secondary: #BEAAB1;
+  --text-tertiary: #968189;
 
-  --border-hairline: rgba(255, 132, 178, 0.15);
-  --border-separator: rgba(255, 132, 178, 0.14);
-  --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.38);
-  --shadow-hero: 0 14px 34px rgba(0, 0, 0, 0.55);
+  --border-hairline: rgba(217, 137, 160, 0.14);
+  --border-separator: rgba(217, 137, 160, 0.13);
+  --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.36);
+  --shadow-hero: 0 14px 32px rgba(0, 0, 0, 0.50);
 
-  --accent: #FF6BA3;
-  --accent-hover: #FF85B4;
-  --accent-soft: rgba(255, 107, 163, 0.18);
+  --accent: #D989A0;
+  --accent-hover: #E39CB0;
+  --accent-soft: rgba(217, 137, 160, 0.16);
+  --green: #68B88E;
+  --orange: #E09F78;
+  --red: #DC788A;
 }
 
 html[data-style="kitty"] .hero-countdown {
-  background: linear-gradient(145deg, #FF6A9F 0%, #E83E7D 100%);
+  background: linear-gradient(145deg, #D98A9E 0%, #B8647C 100%);
 }
 
 html[data-style="kitty"][data-theme="dark"] .hero-countdown {
-  background: linear-gradient(145deg, #D93E78 0%, #9E2455 100%);
+  background: linear-gradient(145deg, #9C5368 0%, #753A4C 100%);
 }
 
 html[data-style="kitty"] .fab-add {
-  box-shadow: 0 10px 24px rgba(240, 67, 131, 0.36);
+  box-shadow: 0 10px 24px rgba(184, 100, 124, 0.30);
 }
 
 html[data-style="kitty"] .hud-pill {
-  background: #4A1E32;
-  color: #FFF4F8;
+  background: #422D35;
+  color: #FAF3F5;
 }
 
 /* --- Theme Pack 3: Xianxia Guofeng Cultivation (Light Jade Parchment & Dark Obsidian Gold) --- */
@@ -3723,10 +3729,10 @@ html[data-theme="dark"] .mistake-hero {
 
 /* Style-pack tinted aurora adaptation */
 :root[data-style="kitty"] .apple-intro-orb-1 {
-  background: radial-gradient(circle, rgba(255, 95, 162, 0.34), rgba(255, 168, 208, 0.16) 60%, transparent 74%);
+  background: radial-gradient(circle, rgba(208, 128, 150, 0.24), rgba(226, 174, 186, 0.12) 60%, transparent 74%);
 }
 :root[data-style="kitty"] .apple-intro-orb-2 {
-  background: radial-gradient(circle, rgba(255, 145, 195, 0.32), rgba(191, 90, 242, 0.14) 60%, transparent 74%);
+  background: radial-gradient(circle, rgba(214, 156, 174, 0.22), rgba(182, 136, 178, 0.10) 60%, transparent 74%);
 }
 :root[data-style="xianxia"] .apple-intro-orb-1 {
   background: radial-gradient(circle, rgba(20, 184, 166, 0.34), rgba(13, 148, 136, 0.15) 60%, transparent 74%);
@@ -3809,7 +3815,7 @@ html[data-theme="dark"] .mistake-hero {
 }
 
 :root[data-style="kitty"] .apple-intro-name {
-  background: linear-gradient(110deg, #FF4D94 0%, #FF7EB3 38%, #BF5AF2 72%, #FF4D94 100%);
+  background: linear-gradient(110deg, #B85C75 0%, #D4849A 42%, #A67B9E 76%, #B85C75 100%);
   background-size: 220% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -4104,8 +4110,8 @@ html[data-theme="dark"] .ambient-top-glow {
 
 html[data-style="kitty"] .ambient-top-glow {
   background:
-    radial-gradient(ellipse 70% 60% at 20% 10%, rgba(255, 110, 168, 0.16), transparent 72%),
-    radial-gradient(ellipse 55% 50% at 85% 8%, rgba(255, 179, 209, 0.14), transparent 68%);
+    radial-gradient(ellipse 70% 60% at 20% 10%, rgba(208, 128, 150, 0.11), transparent 72%),
+    radial-gradient(ellipse 55% 50% at 85% 8%, rgba(224, 178, 188, 0.10), transparent 68%);
 }
 
 html[data-style="xianxia"] .ambient-top-glow {
@@ -4695,7 +4701,7 @@ html.reduce-motion .task-spark-dot {
   transition: transform 760ms cubic-bezier(0.22, 1, 0.36, 1), opacity 660ms ease;
 }
 
-/* Xianxia 45-degree diagonal sword-cut curtain split */
+/* Xianxia 45-degree diagonal sword-cut curtain split (Phase 3 shear rift -> Phase 4 gravity split) */
 .themed-split-diag-tl {
   clip-path: polygon(0 0, 100% 0, 0 100%);
   -webkit-clip-path: polygon(0 0, 100% 0, 0 100%);
@@ -4706,14 +4712,33 @@ html.reduce-motion .task-spark-dot {
   -webkit-clip-path: polygon(100% 0, 100% 100%, 0 100%);
 }
 
+.apple-intro-overlay.is-rift-shift .themed-split-diag-tl {
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(-7px, -5px, 0);
+}
+
+.apple-intro-overlay.is-rift-shift .themed-split-diag-br {
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(7px, 5px, 0);
+}
+
 .apple-intro-overlay.is-slashing .themed-split-diag-tl {
-  transform: translate3d(-56%, -44%, 0) rotate(-3.2deg);
+  transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1), opacity 620ms ease;
+  transform: translate3d(-58%, -46%, 0) rotate(-3.4deg);
   opacity: 0;
 }
 
 .apple-intro-overlay.is-slashing .themed-split-diag-br {
-  transform: translate3d(56%, 44%, 0) rotate(3.2deg);
+  transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1), opacity 620ms ease;
+  transform: translate3d(58%, 46%, 0) rotate(3.4deg);
   opacity: 0;
+}
+
+.apple-intro-overlay.is-sword-draw .ti-sword-float {
+  animation: none !important;
+  transform: translate3d(-10px, 12px, 0) rotate(-37deg) scale(1.06);
+  filter: drop-shadow(0 0 28px rgba(170, 255, 236, 0.95));
+  transition: transform 115ms cubic-bezier(0.4, 0, 0.2, 1), filter 115ms ease;
 }
 
 /* Kitty center vertical silk-ribbon parting split */
@@ -4775,7 +4800,7 @@ html.reduce-motion .task-spark-dot {
 
 .themed-intro-center {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -4784,7 +4809,7 @@ html.reduce-motion .task-spark-dot {
 
 .themed-intro-badge {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -4822,7 +4847,7 @@ html.reduce-motion .task-spark-dot {
 
 .themed-intro-prompt {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -4843,30 +4868,57 @@ html.reduce-motion .task-spark-dot {
 .ti-rise-2 { animation: themedTitleRise 680ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both; }
 .ti-rise-3 { animation: themedTitleRise 680ms cubic-bezier(0.22, 1, 0.36, 1) 440ms both; }
 
-/* Xianxia Visuals */
+/* Realistic Ink-Wash Xianxia Scenery & Forged Celestial Longsword */
 .ti-xianxia-bg {
-  background: radial-gradient(circle at 50% 42%, #19413A 0%, #0E2320 48%, #070F0E 100%);
-  color: #F5EEDB;
+  background: radial-gradient(ellipse 90% 65% at 50% 34%, #1A3A36 0%, #0D1E1D 52%, #050B0B 100%);
+  color: #F4ECDA;
+}
+
+.ti-xianxia-moon {
+  position: absolute;
+  top: 13%;
+  left: 50%;
+  width: 240px;
+  height: 240px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(235, 224, 194, 0.16) 0%, rgba(100, 210, 186, 0.08) 42%, transparent 72%);
+  pointer-events: none;
+  z-index: 1;
 }
 
 .ti-xianxia-clouds {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.38;
+  z-index: 1;
+  opacity: 0.52;
   background:
-    radial-gradient(ellipse 75% 42% at 18% 22%, rgba(77, 196, 165, 0.28), transparent 70%),
-    radial-gradient(ellipse 65% 45% at 86% 78%, rgba(226, 184, 107, 0.22), transparent 70%);
+    radial-gradient(ellipse 80% 38% at 18% 24%, rgba(62, 168, 146, 0.24), transparent 72%),
+    radial-gradient(ellipse 75% 42% at 85% 74%, rgba(212, 174, 102, 0.18), transparent 72%),
+    linear-gradient(180deg, rgba(4, 10, 10, 0.28) 0%, transparent 32%, transparent 68%, rgba(4, 9, 9, 0.82) 100%);
+}
+
+.ti-xianxia-mountains {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 44%;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.88;
 }
 
 .ti-formation-wrap {
   position: relative;
-  width: 204px;
-  height: 204px;
+  width: 224px;
+  height: 224px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .ti-spin-slow {
@@ -4874,32 +4926,41 @@ html.reduce-motion .task-spark-dot {
   inset: 0;
   width: 100%;
   height: 100%;
-  opacity: 0.56;
-  animation: tiSpinCW 24s linear infinite;
+  opacity: 0.44;
+  animation: tiSpinCW 28s linear infinite;
 }
 
 .ti-spin-rev {
   position: absolute;
-  width: 144px;
-  height: 144px;
-  opacity: 0.72;
-  animation: tiSpinCCW 34s linear infinite;
+  width: 158px;
+  height: 158px;
+  opacity: 0.58;
+  animation: tiSpinCCW 38s linear infinite;
 }
 
 .ti-sword-float {
   position: relative;
   z-index: 2;
-  width: 142px;
-  height: 142px;
-  filter: drop-shadow(0 0 18px rgba(83, 210, 178, 0.62));
-  animation: tiSwordFloat 3.4s ease-in-out infinite;
+  width: 186px;
+  height: 186px;
+  filter: drop-shadow(0 0 18px rgba(102, 224, 196, 0.52)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.6));
+  animation: tiSwordFloat 3.6s ease-in-out infinite;
+}
+
+.ti-tassel-sway {
+  transform-origin: 36px 144px;
+  animation: tiTasselSway 2.8s ease-in-out infinite;
 }
 
 @keyframes tiSpinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @keyframes tiSpinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
 @keyframes tiSwordFloat {
   0%, 100% { transform: translate3d(0, 0, 0) rotate(-32deg); }
-  50% { transform: translate3d(0, -8px, 0) rotate(-30deg); }
+  50% { transform: translate3d(0, -7px, 0) rotate(-30.5deg); }
+}
+@keyframes tiTasselSway {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(9deg); }
 }
 
 @keyframes tiSwordImpactShake {
@@ -4914,15 +4975,15 @@ html.reduce-motion .task-spark-dot {
   animation: tiSwordImpactShake 240ms ease-out;
 }
 
-/* Kitty Visuals */
+/* Eye-Care Morandi Rose Kitty Intro Visuals */
 .ti-kitty-bg {
-  background: radial-gradient(circle at 50% 34%, #FFF9FB 0%, #FFE4EF 52%, #FFD1E4 100%);
-  color: #4A1D32;
+  background: radial-gradient(circle at 50% 34%, #FCF7F6 0%, #F5E8EA 54%, #ECDCDF 100%);
+  color: #3A2A30;
 }
 
 html[data-theme="dark"] .ti-kitty-bg {
-  background: radial-gradient(circle at 50% 36%, #3A1A29 0%, #200E17 55%, #12080D 100%);
-  color: #FFEAF3;
+  background: radial-gradient(circle at 50% 36%, #2A2024 0%, #1C1518 55%, #140F11 100%);
+  color: #F0E6E9;
 }
 
 .ti-kitty-seam {
@@ -4930,17 +4991,17 @@ html[data-theme="dark"] .ti-kitty-bg {
   top: 0;
   bottom: 0;
   left: 50%;
-  width: 2px;
+  width: 1.5px;
   transform: translateX(-50%);
-  background: linear-gradient(180deg, transparent, #FF6EA8, #FFB3D1, transparent);
-  opacity: 0.36;
+  background: linear-gradient(180deg, transparent, rgba(200, 109, 133, 0.55), rgba(226, 174, 186, 0.55), transparent);
+  opacity: 0.42;
   pointer-events: none;
 }
 
 .ti-bow-float {
   margin-bottom: 18px;
-  filter: drop-shadow(0 10px 22px rgba(255, 92, 158, 0.32));
-  animation: tiBowFloat 3.1s ease-in-out infinite;
+  filter: drop-shadow(0 8px 18px rgba(184, 100, 124, 0.24));
+  animation: tiBowFloat 3.2s ease-in-out infinite;
 }
 
 @keyframes tiBowFloat {

@@ -165,12 +165,12 @@
     kitty: {
       id: 'kitty',
       name: '粉萌凯蒂',
-      badge: '甜心风',
-      desc: '樱花奶昔粉与蝴蝶结甜心美学，元气满满的温柔自律陪伴。',
-      swatchBg: 'linear-gradient(135deg, #FF73A8, #E83E7D)',
+      badge: '护眼柔粉',
+      desc: '低饱和莫兰迪干枯玫瑰与暖奶杏护眼纸质感，温柔甜美且久看不伤眼。',
+      swatchBg: 'linear-gradient(135deg, #D98A9E, #B8647C)',
       swatchIcon: '🎀',
-      lightMeta: '#FFF5F8',
-      darkMeta: '#160D12',
+      lightMeta: '#FAF5F4',
+      darkMeta: '#191416',
       authTitle: '时序 · 凯蒂甜心自习室',
       tabs: { today: '今日', mistakes: '错题本', groups: '搭子', exams: '心愿', desktop: '装扮' },
       dayTitles: { today: '今日份努力', yesterday: '昨日小复盘', tomorrow: '明日小期待', customSuffix: '小计划' },
@@ -2809,78 +2809,131 @@
       const realm = getXianxiaRealm(user.streak || 0);
       innerHtml = `
         <div class="themed-intro-inner ti-xianxia-bg">
+          <div class="ti-xianxia-moon" aria-hidden="true"></div>
           <div class="ti-xianxia-clouds" aria-hidden="true"></div>
-          <div class="themed-intro-badge ti-rise-1" style="background:rgba(226,184,107,0.12);border:1px solid rgba(226,184,107,0.34);color:#E8C67D;">
+          <!-- Realistic 3-Layer Chinese Ink-Wash Mountain Peaks -->
+          <svg class="ti-xianxia-mountains" viewBox="0 0 420 260" preserveAspectRatio="none" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="tiMtnFar" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#22443F" stop-opacity="0.62"/>
+                <stop offset="100%" stop-color="#0B1817" stop-opacity="0.1"/>
+              </linearGradient>
+              <linearGradient id="tiMtnMid" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#132927" stop-opacity="0.88"/>
+                <stop offset="100%" stop-color="#060D0D" stop-opacity="0.95"/>
+              </linearGradient>
+              <linearGradient id="tiMtnNear" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#091312" stop-opacity="0.98"/>
+                <stop offset="100%" stop-color="#030707" stop-opacity="1"/>
+              </linearGradient>
+            </defs>
+            <!-- Distant misty ridge -->
+            <path d="M-10 260 L-10 156 Q48 82 106 124 Q158 162 214 96 Q272 34 328 112 Q374 166 430 118 L430 260 Z" fill="url(#tiMtnFar)"/>
+            <!-- Mid-ground sheer cliff peaks -->
+            <path d="M-10 260 L-10 198 L44 128 L88 158 L142 114 L194 176 L262 122 L318 168 L378 96 L430 152 L430 260 Z" fill="url(#tiMtnMid)"/>
+            <!-- Foreground dark ink crag & pine silhouette -->
+            <path d="M-10 260 L-10 214 Q42 178 98 208 Q162 238 232 204 Q306 168 372 198 L430 182 L430 260 Z" fill="url(#tiMtnNear)"/>
+          </svg>
+
+          <div class="themed-intro-badge ti-rise-1" style="background:rgba(226,184,107,0.11);border:1px solid rgba(226,184,107,0.32);color:#E5C687;">
             <span>✦</span><span>时序仙途 · ${esc(realm)}</span><span>✦</span>
           </div>
           <div class="themed-intro-center">
             <div class="ti-formation-wrap" aria-hidden="true">
               <svg class="ti-spin-slow" viewBox="0 0 220 220" fill="none">
-                <circle cx="110" cy="110" r="98" stroke="#E2B86B" stroke-width="0.95" stroke-dasharray="4 6"/>
-                <circle cx="110" cy="110" r="84" stroke="#53D2B2" stroke-width="1.1" stroke-opacity="0.72"/>
-                <polygon points="110,16 191,157 29,157" stroke="#E2B86B" stroke-width="0.75" stroke-opacity="0.45"/>
-                <polygon points="110,204 29,63 191,63" stroke="#53D2B2" stroke-width="0.75" stroke-opacity="0.45"/>
+                <circle cx="110" cy="110" r="102" stroke="#D8B672" stroke-width="0.8" stroke-dasharray="3 7"/>
+                <circle cx="110" cy="110" r="88" stroke="#5BC4AA" stroke-width="0.9" stroke-opacity="0.62"/>
+                <polygon points="110,16 191,157 29,157" stroke="#D8B672" stroke-width="0.65" stroke-opacity="0.38"/>
+                <polygon points="110,204 29,63 191,63" stroke="#5BC4AA" stroke-width="0.65" stroke-opacity="0.38"/>
               </svg>
               <svg class="ti-spin-rev" viewBox="0 0 160 160" fill="none">
-                <circle cx="80" cy="80" r="64" stroke="#53D2B2" stroke-width="1" stroke-dasharray="14 8"/>
-                <circle cx="80" cy="80" r="46" stroke="#E2B86B" stroke-width="0.9" stroke-opacity="0.65"/>
+                <circle cx="80" cy="80" r="66" stroke="#5BC4AA" stroke-width="0.9" stroke-dasharray="12 10"/>
+                <circle cx="80" cy="80" r="48" stroke="#D8B672" stroke-width="0.8" stroke-opacity="0.58"/>
               </svg>
-              <svg class="ti-sword-float" viewBox="0 0 160 160" fill="none">
+              <!-- Realistic Forged Celadon-Steel Immortal Longsword with Dual Bevels & Swaying Tassel -->
+              <svg class="ti-sword-float" viewBox="0 0 200 200" fill="none">
                 <defs>
-                  <linearGradient id="tiBladeGrad" x1="20" y1="140" x2="142" y2="18" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#2D9B81"/>
-                    <stop offset="45%" stop-color="#A6F6E2"/>
-                    <stop offset="85%" stop-color="#FFFFFF"/>
-                    <stop offset="100%" stop-color="#FFE6A3"/>
+                  <linearGradient id="tiSteelTop" x1="56" y1="144" x2="176" y2="24" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#3E7C74"/>
+                    <stop offset="38%" stop-color="#B8E4DC"/>
+                    <stop offset="72%" stop-color="#F6FFFD"/>
+                    <stop offset="100%" stop-color="#FFF5D6"/>
+                  </linearGradient>
+                  <linearGradient id="tiSteelBot" x1="56" y1="144" x2="176" y2="24" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#1E4540"/>
+                    <stop offset="48%" stop-color="#69B7A7"/>
+                    <stop offset="86%" stop-color="#D7F5EE"/>
+                    <stop offset="100%" stop-color="#E8D29A"/>
+                  </linearGradient>
+                  <linearGradient id="tiBronzeGold" x1="34" y1="122" x2="78" y2="166" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#F1D494"/>
+                    <stop offset="50%" stop-color="#B98D43"/>
+                    <stop offset="100%" stop-color="#6E4E1F"/>
                   </linearGradient>
                 </defs>
-                <path d="M52 108 L138 22 L126 42 L60 112 Z" fill="url(#tiBladeGrad)"/>
-                <path d="M52 108 L138 22 L116 32 L48 100 Z" fill="#FFFFFF" fill-opacity="0.76"/>
-                <line x1="56" y1="104" x2="132" y2="28" stroke="#FFFFFF" stroke-width="1.6"/>
-                <path d="M36 96 C46 106 54 114 64 124 L58 128 C48 118 42 112 32 102 Z" fill="#E8C67D"/>
-                <circle cx="50" cy="110" r="4.5" fill="#53D2B2" stroke="#FFF4CE" stroke-width="1.2"/>
-                <line x1="46" y1="114" x2="26" y2="134" stroke="#8C6239" stroke-width="4.5" stroke-linecap="round"/>
-                <circle cx="24" cy="136" r="4" fill="#E8C67D"/>
+                <!-- Subtle Spirit Aura Behind Blade -->
+                <path d="M58 134 L178 18 L166 36 L66 142 Z" fill="#64E6C6" fill-opacity="0.16"/>
+                <!-- Upper Metallic Bevel Facet -->
+                <path d="M62 130 L176 20 L166 24 L58 126 Z" fill="url(#tiSteelTop)"/>
+                <!-- Lower Shaded Metallic Bevel Facet -->
+                <path d="M62 130 L176 20 L172 32 L68 136 Z" fill="url(#tiSteelBot)"/>
+                <!-- Razor Center Spine & Fuller Groove -->
+                <line x1="64" y1="131" x2="174" y2="22" stroke="#FFFFFF" stroke-width="1.2" stroke-opacity="0.92"/>
+                <line x1="72" y1="123" x2="132" y2="63" stroke="#1E4A44" stroke-width="1" stroke-opacity="0.55"/>
+                <!-- Carved Lotus Bronze-Gold Crossguard -->
+                <path d="M42 114 C50 124 54 128 62 134 C68 140 72 146 82 154 L76 159 C66 152 60 146 54 140 C48 134 42 128 36 120 Z" fill="url(#tiBronzeGold)"/>
+                <path d="M52 124 L68 140 L61 144 L48 131 Z" fill="#FFF2CC" fill-opacity="0.55"/>
+                <circle cx="60" cy="136" r="4.2" fill="#4FD1B2" stroke="#F6E0AA" stroke-width="1.3"/>
+                <!-- Silk-Wrapped Grip -->
+                <line x1="55" y1="141" x2="35" y2="161" stroke="#2D231C" stroke-width="5.6" stroke-linecap="round"/>
+                <line x1="53" y1="143" x2="37" y2="159" stroke="#9C7A49" stroke-width="2.4" stroke-dasharray="2.5 3.5" stroke-linecap="round"/>
+                <!-- Gold Pommel Ring -->
+                <circle cx="32" cy="164" r="4.4" fill="url(#tiBronzeGold)" stroke="#FFF0C8" stroke-width="0.9"/>
+                <!-- Flowing Crimson-Gold Sword Tassel -->
+                <g class="ti-tassel-sway">
+                  <path d="M31 167 Q22 178 26 192" stroke="#C8534B" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                  <path d="M32 167 Q28 180 33 193" stroke="#E5B769" stroke-width="1.3" stroke-linecap="round" fill="none" opacity="0.85"/>
+                </g>
               </svg>
             </div>
-            <h2 class="themed-intro-title ti-rise-1" style="color:#FFF8E7;letter-spacing:0.05em;text-shadow:0 4px 24px rgba(83,210,178,0.38);">道友 ${esc(user.name)}</h2>
-            <div class="themed-intro-sub ti-rise-2" style="color:#A6DFD0;letter-spacing:0.08em;">${esc(subText)}</div>
-            <div class="themed-intro-pill ti-rise-3 tabular" style="background:rgba(255,255,255,0.07);border:1px solid rgba(226,184,107,0.28);color:#EFE3C2;">${esc(pillText)}</div>
+            <h2 class="themed-intro-title ti-rise-1" style="color:#F8F1DE;letter-spacing:0.06em;text-shadow:0 4px 24px rgba(83,210,178,0.34);">道友 ${esc(user.name)}</h2>
+            <div class="themed-intro-sub ti-rise-2" style="color:#9FD3C5;letter-spacing:0.08em;">${esc(subText)}</div>
+            <div class="themed-intro-pill ti-rise-3 tabular" style="background:rgba(255,255,255,0.07);border:1px solid rgba(226,184,107,0.28);color:#ECE0C0;">${esc(pillText)}</div>
           </div>
-          <div class="themed-intro-prompt" style="color:#E8C67D;">${esc(promptText)}</div>
+          <div class="themed-intro-prompt" style="color:#E5C687;">${esc(promptText)}</div>
         </div>
       `;
     } else if (styleId === 'kitty') {
       innerHtml = `
         <div class="themed-intro-inner ti-kitty-bg">
           <div class="ti-kitty-seam" aria-hidden="true"></div>
-          <div class="themed-intro-badge ti-rise-1" style="background:rgba(255,110,168,0.16);border:1px solid rgba(255,110,168,0.34);color:${isDark ? '#FF9EC5' : '#D9387A'};">
-            ✿ 时序 · 粉萌星愿手账 ✿
+          <div class="themed-intro-badge ti-rise-1" style="background:rgba(200,109,133,0.13);border:1px solid rgba(200,109,133,0.28);color:${isDark ? '#DFA0B2' : '#A65169'};">
+            ✿ 时序 · 莫兰迪柔粉手账 ✿
           </div>
           <div class="themed-intro-center">
             <div class="ti-bow-float" aria-hidden="true">
               <svg width="112" height="76" viewBox="0 0 112 76" fill="none">
                 <defs>
                   <linearGradient id="tiBowPink" x1="0" y1="0" x2="112" y2="76" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#FF5C9E"/>
-                    <stop offset="55%" stop-color="#FF85B8"/>
-                    <stop offset="100%" stop-color="#FFB6D5"/>
+                    <stop offset="0%" stop-color="#C86D85"/>
+                    <stop offset="55%" stop-color="#DA8FA2"/>
+                    <stop offset="100%" stop-color="#EAC0CB"/>
                   </linearGradient>
                 </defs>
                 <path d="M52 38 C32 10, 6 14, 8 38 C10 62, 34 64, 52 42 Z" fill="url(#tiBowPink)"/>
                 <path d="M60 38 C80 10, 106 14, 104 38 C102 62, 78 64, 60 42 Z" fill="url(#tiBowPink)"/>
-                <path d="M46 44 L30 72 L44 66 L54 46 Z" fill="#FF75AE" opacity="0.9"/>
-                <path d="M66 44 L82 72 L68 66 L58 46 Z" fill="#FF75AE" opacity="0.9"/>
-                <rect x="46" y="28" width="20" height="22" rx="9" fill="#FF4B91" stroke="#FFFFFF" stroke-width="2"/>
-                <circle cx="28" cy="36" r="4" fill="#FFFFFF" fill-opacity="0.45"/>
-                <circle cx="84" cy="36" r="4" fill="#FFFFFF" fill-opacity="0.45"/>
+                <path d="M46 44 L30 72 L44 66 L54 46 Z" fill="#CF7D93" opacity="0.9"/>
+                <path d="M66 44 L82 72 L68 66 L58 46 Z" fill="#CF7D93" opacity="0.9"/>
+                <rect x="46" y="28" width="20" height="22" rx="9" fill="#B85C75" stroke="#FAF5F4" stroke-width="2"/>
+                <circle cx="28" cy="36" r="4" fill="#FAF5F4" fill-opacity="0.4"/>
+                <circle cx="84" cy="36" r="4" fill="#FAF5F4" fill-opacity="0.4"/>
               </svg>
             </div>
             <h2 class="themed-intro-title ti-rise-1">Hi，${esc(user.name)} ♡</h2>
-            <div class="themed-intro-sub ti-rise-2" style="color:${isDark ? '#F4A9C8' : '#A64D74'};">${esc(subText)}</div>
-            <div class="themed-intro-pill ti-rise-3 tabular" style="background:${isDark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.80)'};border:1px solid rgba(255,110,168,0.28);">${esc(pillText)}</div>
+            <div class="themed-intro-sub ti-rise-2" style="color:${isDark ? '#C8B0B8' : '#735862'};">${esc(subText)}</div>
+            <div class="themed-intro-pill ti-rise-3 tabular" style="background:${isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,252,251,0.84)'};border:1px solid rgba(200,109,133,0.24);">${esc(pillText)}</div>
           </div>
-          <div class="themed-intro-prompt" style="color:${isDark ? '#FF9EC5' : '#D9387A'};">${esc(promptText)}</div>
+          <div class="themed-intro-prompt" style="color:${isDark ? '#DFA0B2' : '#A65169'};">${esc(promptText)}</div>
         </div>
       `;
     } else {
@@ -2949,7 +3002,7 @@
     viewContainer.classList.add('is-intro-underlay');
     document.body.appendChild(overlay);
 
-    // 60fps Offline Canvas Particle & Energy Engine
+    // 60fps Offline Canvas Particle, Drifting Mist & Energy Engine
     const cv = overlay.querySelector('#themed-intro-canvas');
     const cctx = cv ? cv.getContext('2d') : null;
     const swordLayer = overlay.querySelector('#themed-intro-sword-layer');
@@ -2963,41 +3016,56 @@
     }
 
     const particles = [];
+    const mistBands = [];
     const slashBeams = [];
+    const flares = [];
     const ripples = [];
     const startTs = performance.now();
     let phase = 'playing';
 
     if (!reduced) {
       if (styleId === 'xianxia') {
-        for (let i = 0; i < 32; i++) {
+        // Drifting ink-wash mountain mist clouds
+        for (let i = 0; i < 6; i++) {
+          mistBands.push({
+            x: (i / 6) * (cw + 240) - 120,
+            y: ch * (0.58 + (i % 3) * 0.12),
+            rx: 120 + (i % 3) * 55,
+            ry: 28 + (i % 2) * 14,
+            vx: 0.22 + (i % 3) * 0.14,
+            alpha: 0.08 + (i % 2) * 0.05
+          });
+        }
+        // Floating jade-gold spiritual qi embers
+        for (let i = 0; i < 34; i++) {
           particles.push({
             kind: 'qi',
             x: Math.random() * cw,
             y: Math.random() * ch,
-            vx: (Math.random() - 0.5) * 0.35,
-            vy: -(0.35 + Math.random() * 0.85),
-            r: 1.2 + Math.random() * 2.4,
-            alpha: 0.25 + Math.random() * 0.65,
-            color: Math.random() > 0.38 ? '#64E6C6' : '#F2CA74',
+            vx: (Math.random() - 0.5) * 0.32,
+            vy: -(0.32 + Math.random() * 0.78),
+            r: 1.1 + Math.random() * 2.3,
+            alpha: 0.24 + Math.random() * 0.60,
+            color: Math.random() > 0.36 ? '#67D9BE' : '#E7C57A',
             phase: Math.random() * Math.PI * 2
           });
         }
       } else if (styleId === 'kitty') {
-        for (let i = 0; i < 32; i++) {
+        // Soft eye-care Morandi Rose & champagne petals
+        for (let i = 0; i < 30; i++) {
           particles.push({
             kind: 'petal',
             x: Math.random() * cw,
             y: Math.random() * ch,
-            vx: -0.45 + Math.random() * 0.9,
-            vy: 0.55 + Math.random() * 1.15,
-            size: 5 + Math.random() * 6,
+            vx: -0.4 + Math.random() * 0.8,
+            vy: 0.5 + Math.random() * 1.05,
+            size: 5 + Math.random() * 5.5,
             rot: Math.random() * Math.PI * 2,
-            vrot: (Math.random() - 0.5) * 0.05,
+            vrot: (Math.random() - 0.5) * 0.045,
             flip: Math.random() * Math.PI * 2,
-            vflip: 0.03 + Math.random() * 0.04,
-            color: Math.random() > 0.3 ? '#FF8EBC' : '#FFC4DC',
-            alpha: 0.5 + Math.random() * 0.45
+            vflip: 0.028 + Math.random() * 0.036,
+            color: Math.random() > 0.35 ? '#DA95A7' : '#EAC5CE',
+            alpha: 0.44 + Math.random() * 0.36
           });
         }
       } else {
@@ -3036,10 +3104,53 @@
         cctx.stroke();
         cctx.beginPath();
         cctx.arc(rx, ry, 11, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2);
-        cctx.strokeStyle = styleId === 'xianxia' ? '#64E6C6' : (styleId === 'kitty' ? '#FF5C9E' : '#0A84FF');
+        cctx.strokeStyle = styleId === 'xianxia' ? '#67D9BE' : (styleId === 'kitty' ? '#C86D85' : '#0A84FF');
         cctx.lineWidth = 2.4;
         cctx.lineCap = 'round';
         cctx.stroke();
+        cctx.restore();
+      }
+
+      // Draw drifting Xianxia mountain mist
+      if (mistBands.length && phase !== 'done') {
+        const mistMul = phase === 'exiting' ? 0.35 : 1;
+        for (const m of mistBands) {
+          m.x += m.vx;
+          if (m.x - m.rx > cw + 60) m.x = -m.rx - 40;
+          const grad = cctx.createRadialGradient(m.x, m.y, 4, m.x, m.y, m.rx);
+          grad.addColorStop(0, `rgba(176, 224, 212, ${(m.alpha * mistMul).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(176, 224, 212, 0)');
+          cctx.save();
+          cctx.fillStyle = grad;
+          cctx.beginPath();
+          cctx.ellipse(m.x, m.y, m.rx, m.ry, 0, 0, Math.PI * 2);
+          cctx.fill();
+          cctx.restore();
+        }
+      }
+
+      // Anamorphic blade-draw star flare (Phase 1 anticipation)
+      for (let i = flares.length - 1; i >= 0; i--) {
+        const fl = flares[i];
+        fl.life += 0.08;
+        fl.alpha = Math.sin(Math.min(1, fl.life) * Math.PI);
+        if (fl.life >= 1) { flares.splice(i, 1); continue; }
+        const len = 68 * fl.alpha;
+        cctx.save();
+        cctx.translate(fl.x, fl.y);
+        cctx.globalAlpha = fl.alpha * 0.92;
+        cctx.strokeStyle = '#FFFFFF';
+        cctx.shadowColor = '#7CF8D8';
+        cctx.shadowBlur = 18;
+        cctx.lineWidth = 2.4;
+        cctx.beginPath();
+        cctx.moveTo(-len, 0); cctx.lineTo(len, 0);
+        cctx.moveTo(0, -len * 0.55); cctx.lineTo(0, len * 0.55);
+        cctx.stroke();
+        cctx.fillStyle = '#FFFFFF';
+        cctx.beginPath();
+        cctx.arc(0, 0, 5.5 * fl.alpha, 0, Math.PI * 2);
+        cctx.fill();
         cctx.restore();
       }
 
@@ -3053,7 +3164,7 @@
           if (pt.x > cw + 10) pt.x = -10;
           const a = pt.alpha * (0.65 + 0.35 * Math.sin(now * 0.003 + pt.phase));
           cctx.save();
-          cctx.globalAlpha = phase === 'exiting' ? a * 0.45 : a;
+          cctx.globalAlpha = phase === 'exiting' ? a * 0.4 : a;
           cctx.fillStyle = pt.color;
           cctx.shadowColor = pt.color;
           cctx.shadowBlur = 8;
@@ -3062,7 +3173,7 @@
           cctx.fill();
           cctx.restore();
         } else if (pt.kind === 'petal') {
-          pt.x += pt.vx + Math.sin(now * 0.0018 + pt.flip) * 0.45;
+          pt.x += pt.vx + Math.sin(now * 0.0018 + pt.flip) * 0.42;
           pt.y += pt.vy;
           pt.rot += pt.vrot;
           pt.flip += pt.vflip;
@@ -3081,18 +3192,20 @@
           cctx.bezierCurveTo(-pt.size * 0.7, pt.size * 0.7, -pt.size * 0.85, -pt.size * 0.4, 0, -pt.size);
           cctx.fill();
           cctx.restore();
-        } else if (pt.kind === 'spark') {
+        } else if (pt.kind === 'spark' || pt.kind === 'inkDrop') {
           pt.x += pt.vx;
           pt.y += pt.vy;
           pt.vx *= 0.96;
-          pt.vy *= 0.96;
+          pt.vy = pt.vy * 0.96 + (pt.gravity || 0);
           pt.alpha -= pt.decay;
           if (pt.alpha <= 0) { particles.splice(i, 1); continue; }
           cctx.save();
           cctx.globalAlpha = pt.alpha;
           cctx.fillStyle = pt.color;
-          cctx.shadowColor = pt.color;
-          cctx.shadowBlur = 10;
+          if (pt.kind === 'spark') {
+            cctx.shadowColor = pt.color;
+            cctx.shadowBlur = 10;
+          }
           cctx.beginPath();
           cctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
           cctx.fill();
@@ -3100,7 +3213,7 @@
         } else if (pt.kind === 'petalBurst') {
           pt.x += pt.vx;
           pt.y += pt.vy;
-          pt.vy += 0.06;
+          pt.vy += 0.055;
           pt.vx *= 0.98;
           pt.rot += pt.vrot;
           pt.alpha -= pt.decay;
@@ -3117,28 +3230,40 @@
         }
       }
 
+      // Layered Realistic Ink-Brush Crescent Slash Seam
       for (let i = slashBeams.length - 1; i >= 0; i--) {
         const sb = slashBeams[i];
-        sb.progress = Math.min(1, sb.progress + 0.12);
-        if (sb.progress >= 1) sb.alpha -= 0.05;
+        sb.progress = Math.min(1, sb.progress + 0.14);
+        if (sb.progress >= 1) sb.alpha -= 0.036;
         if (sb.alpha <= 0) { slashBeams.splice(i, 1); continue; }
         const x2 = cw * sb.progress;
         const y2 = ch * (1 - sb.progress);
+        const mx = cw * 0.48 * sb.progress;
+        const my = ch - ch * 0.54 * sb.progress;
         cctx.save();
         cctx.globalAlpha = sb.alpha;
-        cctx.strokeStyle = '#64E6C6';
-        cctx.shadowColor = '#64E6C6';
-        cctx.shadowBlur = 24;
-        cctx.lineWidth = 10 * sb.alpha;
         cctx.lineCap = 'round';
+        // Layer 1: Dark ink dry-brush shadow aura
+        cctx.strokeStyle = 'rgba(7, 24, 22, 0.72)';
+        cctx.lineWidth = 22 * sb.alpha;
         cctx.beginPath();
         cctx.moveTo(0, ch);
-        cctx.lineTo(x2, y2);
+        cctx.quadraticCurveTo(mx, my, x2, y2);
         cctx.stroke();
+        // Layer 2: Celadon-gold sword-qi luminous blade trail
+        cctx.strokeStyle = '#62E2C3';
+        cctx.shadowColor = '#62E2C3';
+        cctx.shadowBlur = 26;
+        cctx.lineWidth = 9.5 * sb.alpha;
+        cctx.beginPath();
+        cctx.moveTo(0, ch);
+        cctx.quadraticCurveTo(mx, my, x2, y2);
+        cctx.stroke();
+        // Layer 3: Blazing pure-white dimension-cut core seam
         cctx.strokeStyle = '#FFFFFF';
         cctx.shadowColor = '#FFFFFF';
-        cctx.shadowBlur = 12;
-        cctx.lineWidth = 3.6 * sb.alpha;
+        cctx.shadowBlur = 14;
+        cctx.lineWidth = 3.2 * sb.alpha;
         cctx.beginPath();
         cctx.moveTo(0, ch);
         cctx.lineTo(x2, y2);
@@ -3176,82 +3301,117 @@
       overlay.style.pointerEvents = 'none';
 
       if (styleId === 'xianxia') {
-        if (swordLayer && !reduced) {
-          swordLayer.innerHTML = `
-            <svg id="ti-flying-sword" width="220" height="220" viewBox="0 0 160 160" fill="none"
-              style="position:absolute;left:-150px;bottom:-150px;filter:drop-shadow(0 0 22px #7CF8D8);">
-              <path d="M40 120 L146 14 L132 40 L52 124 Z" fill="#FFFFFF"/>
-              <path d="M40 120 L146 14 L120 26 L36 110 Z" fill="#64E6C6"/>
-              <path d="M26 106 L58 138 L52 142 L22 112 Z" fill="#F2CA74"/>
-              <line x1="36" y1="124" x2="14" y2="146" stroke="#A67442" stroke-width="5" stroke-linecap="round"/>
-            </svg>
-          `;
-          const fs = swordLayer.querySelector('#ti-flying-sword');
-          if (fs && typeof fs.animate === 'function') {
-            try {
-              fs.animate(
-                [
-                  { transform: 'translate3d(0, 0, 0) scale(0.85)', opacity: 0.9 },
-                  { transform: `translate3d(${cw + 200}px, ${-(ch + 200)}px, 0) scale(1.25)`, opacity: 1 }
-                ],
-                { duration: 290, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
-              );
-            } catch {}
-          }
-        }
-        slashBeams.push({ progress: 0, alpha: 1 });
+        // Phase 1 (0-115ms): Sword Draw Anticipation + Anamorphic Star Glint
+        overlay.classList.add('is-sword-draw');
         if (!reduced) {
-          for (let i = 0; i < 40; i++) {
-            const t = Math.random();
-            const ang = Math.random() * Math.PI * 2;
-            const spd = 2.4 + Math.random() * 6.5;
-            particles.push({
-              kind: 'spark',
-              x: t * cw,
-              y: (1 - t) * ch,
-              vx: Math.cos(ang) * spd,
-              vy: Math.sin(ang) * spd,
-              r: 1.5 + Math.random() * 3.1,
-              alpha: 1,
-              decay: 0.025 + Math.random() * 0.022,
-              color: Math.random() > 0.4 ? '#FFFFFF' : (Math.random() > 0.45 ? '#64E6C6' : '#F2CA74')
-            });
-          }
+          flares.push({ x: cw * 0.5, y: ch * 0.36, life: 0, alpha: 0 });
         }
+
+        // Phase 2 (115ms): High-speed Forged Longsword Slash + Ink & Ember Burst
+        introTimers.push(setTimeout(() => {
+          if (swordLayer && !reduced) {
+            swordLayer.innerHTML = `
+              <svg id="ti-flying-sword" width="260" height="260" viewBox="0 0 200 200" fill="none"
+                style="position:absolute;left:-190px;bottom:-190px;filter:drop-shadow(0 0 24px #7CF8D8);">
+                <path d="M58 134 L184 12 L170 36 L68 140 Z" fill="#FFFFFF"/>
+                <path d="M58 134 L184 12 L156 24 L52 126 Z" fill="#64E6C6"/>
+                <path d="M36 118 L78 158 L70 164 L30 124 Z" fill="#E5C687"/>
+                <line x1="48" y1="146" x2="22" y2="172" stroke="#6E4E1F" stroke-width="5.5" stroke-linecap="round"/>
+              </svg>
+            `;
+            const fs = swordLayer.querySelector('#ti-flying-sword');
+            if (fs && typeof fs.animate === 'function') {
+              try {
+                fs.animate(
+                  [
+                    { transform: 'translate3d(0, 0, 0) scale(0.88)', opacity: 0.95 },
+                    { transform: `translate3d(${cw + 240}px, ${-(ch + 240)}px, 0) scale(1.28)`, opacity: 1 }
+                  ],
+                  { duration: 250, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
+                );
+              } catch {}
+            }
+          }
+          slashBeams.push({ progress: 0, alpha: 1 });
+          if (!reduced) {
+            for (let i = 0; i < 46; i++) {
+              const t = Math.random();
+              const ang = Math.random() * Math.PI * 2;
+              const spd = 2.2 + Math.random() * 6.8;
+              particles.push({
+                kind: 'spark',
+                x: t * cw,
+                y: (1 - t) * ch,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd,
+                gravity: 0.06,
+                r: 1.3 + Math.random() * 3.0,
+                alpha: 1,
+                decay: 0.021 + Math.random() * 0.02,
+                color: Math.random() > 0.38 ? '#FFFFFF' : (Math.random() > 0.42 ? '#62E2C3' : '#E7C57A')
+              });
+            }
+            for (let i = 0; i < 16; i++) {
+              const t = Math.random();
+              const ang = Math.random() * Math.PI * 2;
+              const spd = 1.6 + Math.random() * 4.2;
+              particles.push({
+                kind: 'inkDrop',
+                x: t * cw,
+                y: (1 - t) * ch,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd,
+                gravity: 0.09,
+                r: 2.2 + Math.random() * 3.8,
+                alpha: 0.78,
+                decay: 0.022,
+                color: '#0A1A18'
+              });
+            }
+          }
+        }, reduced ? 10 : 115));
+
+        // Phase 3 (240ms): Iconic 115ms Anime Dimension-Rift Shear Offset + Micro Impact Shake
         introTimers.push(setTimeout(() => {
           if (appShell && !reduced) {
             appShell.classList.add('is-sword-impact');
-            setTimeout(() => appShell.classList.remove('is-sword-impact'), 260);
+            setTimeout(() => appShell.classList.remove('is-sword-impact'), 250);
           }
+          overlay.classList.add('is-rift-shift');
+        }, reduced ? 20 : 235));
+
+        // Phase 4 (355ms): Gravity-Weighted Split Apart Unveiling Home Screen
+        introTimers.push(setTimeout(() => {
+          overlay.classList.remove('is-rift-shift');
           overlay.classList.add('is-slashing');
           viewContainer.classList.remove('is-intro-underlay');
           viewContainer.classList.add('is-intro-settled');
-        }, reduced ? 20 : 110));
+        }, reduced ? 30 : 350));
 
         introTimers.push(setTimeout(() => {
           cleanupIntroAnimation();
           viewContainer.classList.remove('is-intro-settled');
-        }, 880));
+        }, 1080));
         return;
       }
 
       if (styleId === 'kitty') {
         if (!reduced) {
-          for (let i = 0; i < 38; i++) {
+          for (let i = 0; i < 36; i++) {
             const ang = Math.random() * Math.PI * 2;
-            const spd = 2.2 + Math.random() * 5.2;
+            const spd = 2.0 + Math.random() * 4.8;
             particles.push({
               kind: 'petalBurst',
               x: cw * 0.5,
               y: ch * 0.46,
               vx: Math.cos(ang) * spd,
-              vy: Math.sin(ang) * spd - 1.2,
-              size: 6 + Math.random() * 7,
+              vy: Math.sin(ang) * spd - 1.1,
+              size: 6 + Math.random() * 6.5,
               rot: Math.random() * Math.PI * 2,
-              vrot: (Math.random() - 0.5) * 0.16,
-              alpha: 1,
-              decay: 0.018 + Math.random() * 0.014,
-              color: ['#FF6EA8', '#FFB3D1', '#FFE1EE', '#FFD580'][i % 4]
+              vrot: (Math.random() - 0.5) * 0.14,
+              alpha: 0.92,
+              decay: 0.017 + Math.random() * 0.014,
+              color: ['#C86D85', '#DA95A7', '#EAC5CE', '#DFC3AE'][i % 4]
             });
           }
         }
@@ -7751,8 +7911,8 @@ Script.complete();`;
         ? { bg0: '#070C18', bg1: '#000000', glow: 'rgba(10,132,255,0.22)', card: 'rgba(28,28,30,0.88)', border: 'rgba(255,255,255,0.12)', accent: '#0A84FF', fg: '#F5F5F7', muted: '#98989D', sep: 'rgba(255,255,255,0.10)' }
         : { bg0: '#E8F0FC', bg1: '#F5F5F7', glow: 'rgba(0,113,227,0.14)', card: 'rgba(255,255,255,0.88)', border: 'rgba(0,0,0,0.06)', accent: '#0071E3', fg: '#1D1D1F', muted: '#6E6E73', sep: 'rgba(0,0,0,0.07)' },
       kitty: isDark
-        ? { bg0: '#27131D', bg1: '#140B10', glow: 'rgba(255,111,165,0.24)', card: 'rgba(38,22,30,0.90)', border: 'rgba(255,155,193,0.22)', accent: '#FF6FA5', fg: '#FFF2F6', muted: '#D4A5B8', sep: 'rgba(255,155,193,0.14)' }
-        : { bg0: '#FFD9E7', bg1: '#FFF5F8', glow: 'rgba(232,62,125,0.16)', card: 'rgba(255,255,255,0.92)', border: 'rgba(232,62,125,0.16)', accent: '#E83E7D', fg: '#3B1E2B', muted: '#8E5B70', sep: 'rgba(232,62,125,0.12)' },
+        ? { bg0: '#261D20', bg1: '#191416', glow: 'rgba(217,137,160,0.20)', card: 'rgba(36,29,32,0.92)', border: 'rgba(217,137,160,0.20)', accent: '#D989A0', fg: '#F0E6E9', muted: '#BEAAB1', sep: 'rgba(217,137,160,0.14)' }
+        : { bg0: '#EFE3E5', bg1: '#FAF5F4', glow: 'rgba(200,109,133,0.14)', card: 'rgba(255,252,251,0.94)', border: 'rgba(184,100,124,0.16)', accent: '#C86D85', fg: '#3A2A30', muted: '#6F5861', sep: 'rgba(184,100,124,0.12)' },
       xianxia: isDark
         ? { bg0: '#16241F', bg1: '#0C100F', glow: 'rgba(217,172,96,0.20)', card: 'rgba(21,29,26,0.92)', border: 'rgba(217,172,96,0.34)', accent: '#D9AC60', fg: '#F3EEE1', muted: '#A3A89E', sep: 'rgba(217,172,96,0.18)' }
         : { bg0: '#EAE2CF', bg1: '#F6F2E9', glow: 'rgba(184,115,36,0.14)', card: 'rgba(253,251,247,0.94)', border: 'rgba(184,115,36,0.28)', accent: '#B87324', fg: '#1F2421', muted: '#646B64', sep: 'rgba(31,36,33,0.10)' }
