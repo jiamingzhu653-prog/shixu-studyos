@@ -4868,23 +4868,24 @@ html.reduce-motion .task-spark-dot {
 .ti-rise-2 { animation: themedTitleRise 680ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both; }
 .ti-rise-3 { animation: themedTitleRise 680ms cubic-bezier(0.22, 1, 0.36, 1) 440ms both; }
 
-/* Realistic Ink-Wash Xianxia Scenery & Forged Celestial Longsword */
+/* Refined 青莲剑意 Ink-Wash Xianxia Scenery & Forged Celestial Longsword */
 .ti-xianxia-bg {
-  background: radial-gradient(ellipse 90% 65% at 50% 34%, #1A3A36 0%, #0D1E1D 52%, #050B0B 100%);
-  color: #F4ECDA;
+  background: radial-gradient(ellipse 92% 68% at 54% 30%, #214944 0%, #112625 54%, #071212 100%);
+  color: #F6EFE0;
 }
 
 .ti-xianxia-moon {
   position: absolute;
-  top: 13%;
+  top: 11%;
   left: 50%;
-  width: 240px;
-  height: 240px;
+  width: 280px;
+  height: 280px;
   transform: translateX(-50%);
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(235, 224, 194, 0.16) 0%, rgba(100, 210, 186, 0.08) 42%, transparent 72%);
+  background: radial-gradient(circle, rgba(248, 228, 174, 0.28) 0%, rgba(112, 220, 194, 0.13) 40%, transparent 72%);
   pointer-events: none;
   z-index: 1;
+  animation: tiMoonBreathe 5.2s ease-in-out infinite;
 }
 
 .ti-xianxia-clouds {
@@ -4892,11 +4893,12 @@ html.reduce-motion .task-spark-dot {
   inset: 0;
   pointer-events: none;
   z-index: 1;
-  opacity: 0.52;
+  opacity: 0.60;
   background:
-    radial-gradient(ellipse 80% 38% at 18% 24%, rgba(62, 168, 146, 0.24), transparent 72%),
-    radial-gradient(ellipse 75% 42% at 85% 74%, rgba(212, 174, 102, 0.18), transparent 72%),
-    linear-gradient(180deg, rgba(4, 10, 10, 0.28) 0%, transparent 32%, transparent 68%, rgba(4, 9, 9, 0.82) 100%);
+    radial-gradient(ellipse 76% 40% at 78% 16%, rgba(242, 206, 134, 0.24), transparent 68%),
+    radial-gradient(ellipse 80% 38% at 18% 26%, rgba(68, 182, 158, 0.24), transparent 72%),
+    radial-gradient(ellipse 75% 42% at 84% 72%, rgba(220, 184, 114, 0.16), transparent 72%),
+    linear-gradient(180deg, rgba(6, 14, 14, 0.18) 0%, transparent 32%, transparent 70%, rgba(5, 11, 11, 0.78) 100%);
 }
 
 .ti-xianxia-mountains {
@@ -4913,12 +4915,14 @@ html.reduce-motion .task-spark-dot {
 
 .ti-formation-wrap {
   position: relative;
-  width: 224px;
-  height: 224px;
+  width: 228px;
+  height: 228px;
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 10px;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
 .ti-spin-slow {
@@ -4926,25 +4930,31 @@ html.reduce-motion .task-spark-dot {
   inset: 0;
   width: 100%;
   height: 100%;
-  opacity: 0.44;
+  opacity: 0.48;
   animation: tiSpinCW 28s linear infinite;
 }
 
 .ti-spin-rev {
   position: absolute;
-  width: 158px;
-  height: 158px;
-  opacity: 0.58;
+  width: 160px;
+  height: 160px;
+  opacity: 0.62;
   animation: tiSpinCCW 38s linear infinite;
 }
 
 .ti-sword-float {
   position: relative;
   z-index: 2;
-  width: 186px;
-  height: 186px;
-  filter: drop-shadow(0 0 18px rgba(102, 224, 196, 0.52)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.6));
+  width: 188px;
+  height: 188px;
+  filter: drop-shadow(0 0 20px rgba(108, 230, 200, 0.50)) drop-shadow(0 0 12px rgba(242, 210, 140, 0.26)) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55));
   animation: tiSwordFloat 3.6s ease-in-out infinite;
+}
+
+.ti-blade-shimmer {
+  stroke-dasharray: 28 160;
+  stroke-dashoffset: 188;
+  animation: tiBladeShimmer 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 .ti-tassel-sway {
@@ -4952,6 +4962,16 @@ html.reduce-motion .task-spark-dot {
   animation: tiTasselSway 2.8s ease-in-out infinite;
 }
 
+@keyframes tiMoonBreathe {
+  0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.9; }
+  50% { transform: translateX(-50%) scale(1.08); opacity: 1; }
+}
+@keyframes tiBladeShimmer {
+  0%, 20% { stroke-dashoffset: 188; opacity: 0; }
+  35% { opacity: 0.95; }
+  75% { stroke-dashoffset: -40; opacity: 0.95; }
+  88%, 100% { stroke-dashoffset: -40; opacity: 0; }
+}
 @keyframes tiSpinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @keyframes tiSpinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
 @keyframes tiSwordFloat {
@@ -5057,192 +5077,6 @@ html[data-theme="dark"] .ti-apple-edge-mask {
   to { stroke-dashoffset: 0; }
 }
 
-/* v24 Donghua Illustrated Xianxia Sword Mist-Parting Intro */
-.apple-intro-overlay.is-xianxia-anime {
-  background: transparent;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  cursor: pointer;
-  overflow: hidden;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.ti-xa-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.ti-xa-copy {
-  position: absolute;
-  left: max(26px, env(safe-area-inset-left, 0px) + 22px);
-  top: 50%;
-  max-width: min(56vw, 270px);
-  text-align: left;
-  transform: translate3d(0, -54%, 0);
-  z-index: 4;
-  pointer-events: none;
-  color: rgba(242, 247, 244, 0.96);
-  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.apple-intro-overlay.is-xa-leaving .ti-xa-copy {
-  opacity: 0;
-  transform: translate3d(-18px, -58%, 0);
-}
-
-.ti-xa-kicker {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.ti-xa-seal {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 5px;
-  border: 1.5px solid rgba(196, 75, 68, 0.85);
-  color: rgba(232, 108, 98, 0.96);
-  background: rgba(158, 42, 38, 0.18);
-  font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-  box-shadow: 0 0 14px rgba(196, 75, 68, 0.22);
-}
-
-.ti-xa-realm {
-  font-size: 11px;
-  letter-spacing: 0.22em;
-  color: rgba(196, 224, 214, 0.78);
-  text-transform: uppercase;
-}
-
-.ti-xa-title {
-  margin: 0;
-  font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
-  font-size: clamp(32px, 8.6vw, 44px);
-  font-weight: 600;
-  line-height: 1.16;
-  letter-spacing: 0.16em;
-  color: rgba(244, 248, 245, 0.97);
-  text-shadow: 0 6px 26px rgba(4, 13, 14, 0.72);
-}
-
-.ti-xa-user {
-  margin-top: 8px;
-  font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
-  font-size: 15px;
-  letter-spacing: 0.14em;
-  color: #E5C687;
-  text-shadow: 0 2px 12px rgba(4, 13, 14, 0.7);
-}
-
-.ti-xa-rule {
-  width: 52px;
-  height: 1px;
-  margin: 14px 0;
-  background: linear-gradient(90deg, rgba(218, 194, 136, 0.88), rgba(164, 214, 200, 0.08));
-}
-
-.ti-xa-sub {
-  font-size: 13px;
-  line-height: 1.65;
-  letter-spacing: 0.08em;
-  color: rgba(214, 232, 226, 0.86);
-  text-shadow: 0 2px 12px rgba(4, 13, 14, 0.72);
-}
-
-.ti-xa-pill {
-  display: inline-block;
-  margin-top: 14px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  letter-spacing: 0.04em;
-  color: rgba(232, 240, 236, 0.92);
-  background: rgba(10, 24, 25, 0.50);
-  border: 1px solid rgba(215, 192, 134, 0.28);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-.ti-xa-hint {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: max(30px, env(safe-area-inset-bottom, 0px) + 22px);
-  z-index: 4;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  pointer-events: none;
-  transition: opacity 300ms ease, transform 340ms ease;
-}
-
-.apple-intro-overlay.is-xa-leaving .ti-xa-hint {
-  opacity: 0;
-  transform: translate3d(0, 10px, 0);
-}
-
-.ti-xa-hint-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: rgba(10, 24, 25, 0.54);
-  border: 1px solid rgba(190, 224, 214, 0.26);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  color: rgba(232, 244, 240, 0.92);
-  font-size: 12px;
-  letter-spacing: 0.12em;
-}
-
-.ti-xa-pulse-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: #9FE2CF;
-  box-shadow: 0 0 10px rgba(159, 226, 207, 0.85);
-  animation: tiXaDotPulse 1.8s ease-in-out infinite;
-}
-
-@keyframes tiXaDotPulse {
-  0%, 100% { opacity: 0.45; transform: scale(0.85); }
-  50% { opacity: 1; transform: scale(1.2); }
-}
-
-.ti-xa-autobar {
-  width: 112px;
-  height: 2px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  overflow: hidden;
-}
-
-.ti-xa-autobar-fill {
-  height: 100%;
-  width: 0%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, rgba(164, 224, 206, 0.5), rgba(235, 214, 158, 0.95));
-}
-
-@media (min-width: 640px) {
-  .ti-xa-copy {
-    left: max(12vw, 64px);
-    max-width: 340px;
-  }
-}
 
 
 

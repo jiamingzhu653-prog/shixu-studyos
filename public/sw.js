@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shixu-shell-v24';
+const CACHE_NAME = 'shixu-shell-v25';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -6,7 +6,6 @@ const SHELL_ASSETS = [
   './cloud-config.js',
   './app.js',
   './manifest.webmanifest',
-  './assets/xianxia-sword.webp',
   './icons/apple-touch-icon.png',
   './icons/favicon-32.png',
   './icons/icon-192.png',

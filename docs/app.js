@@ -2643,7 +2643,6 @@
     idbSet('stylePack', id);
     document.documentElement.setAttribute('data-style', id);
     syncThemeMeta();
-    if (id === 'xianxia') getXianxiaSwordImage();
 
     const p = getPack();
     const tabMap = { today: 'tab-btn-today', mistakes: 'tab-btn-mistakes', groups: 'tab-btn-groups', exams: 'tab-btn-exams', desktop: 'tab-btn-desktop' };
@@ -2664,17 +2663,6 @@
   let introTimers = [];
   let introRafId = null;
   let introCleanupFn = null;
-  let xianxiaSwordImgCache = null;
-
-  function getXianxiaSwordImage() {
-    if (!xianxiaSwordImgCache) {
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = './assets/xianxia-sword.webp';
-      xianxiaSwordImgCache = img;
-    }
-    return xianxiaSwordImgCache;
-  }
 
   function cleanupIntroAnimation() {
     introTimers.forEach((id) => clearTimeout(id));
@@ -2689,768 +2677,6 @@
     }
     const prev = document.getElementById('apple-intro-overlay');
     if (prev) prev.remove();
-  }
-
-  function playXianxiaAnimeSwordIntro({ user, subText, pillText, promptText, exitMode, autoDelayMs, reduced }) {
-    const realm = getXianxiaRealm(user.streak || 0);
-    const swordImg = getXianxiaSwordImage();
-
-    const overlay = document.createElement('div');
-    overlay.id = 'apple-intro-overlay';
-    overlay.className = 'apple-intro-overlay is-themed-intro is-xianxia-anime';
-    overlay.dataset.introStyle = 'themed';
-    overlay.dataset.introTheme = 'xianxia';
-    overlay.dataset.exitMode = exitMode;
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-label', `欢迎回来，道友 ${user.name}`);
-
-    const showAutoBar = exitMode === 'timed' || exitMode === 'default';
-    overlay.innerHTML = `
-      <canvas class="ti-xa-canvas" id="ti-xa-canvas" aria-hidden="true"></canvas>
-      <div class="ti-xa-copy">
-        <div class="ti-xa-kicker">
-          <span class="ti-xa-seal">剑</span>
-          <span class="ti-xa-realm">时序仙途 · ${esc(realm)}</span>
-        </div>
-        <h2 class="ti-xa-title">时序</h2>
-        <div class="ti-xa-user">道友 ${esc(user.name)}</div>
-        <div class="ti-xa-rule"></div>
-        <div class="ti-xa-sub">${esc(subText)}</div>
-        <div class="ti-xa-pill tabular">${esc(pillText)}</div>
-      </div>
-      <div class="ti-xa-hint">
-        <div class="ti-xa-hint-pill">
-          <span class="ti-xa-pulse-dot"></span>
-          <span>${esc(promptText)}</span>
-        </div>
-        ${showAutoBar ? '<div class="ti-xa-autobar"><div class="ti-xa-autobar-fill" id="ti-xa-autobar-fill"></div></div>' : ''}
-      </div>
-    `;
-
-    viewContainer.classList.remove('is-intro-settled');
-    viewContainer.classList.add('is-intro-underlay');
-    document.body.appendChild(overlay);
-
-    const cv = overlay.querySelector('#ti-xa-canvas');
-    const ctx = cv ? cv.getContext('2d', { alpha: true }) : null;
-    const autoBarFill = overlay.querySelector('#ti-xa-autobar-fill');
-
-    // Reduced-motion accessibility fallback: gentle fade
-    if (!cv || !ctx || reduced) {
-      let done = false;
-      const finishReduced = () => {
-        if (done) return;
-        done = true;
-        overlay.style.transition = 'opacity 360ms ease';
-        overlay.style.opacity = '0';
-        viewContainer.classList.remove('is-intro-underlay');
-        viewContainer.classList.add('is-intro-settled');
-        introTimers.push(setTimeout(() => {
-          cleanupIntroAnimation();
-          viewContainer.classList.remove('is-intro-settled');
-        }, 380));
-      };
-      overlay.addEventListener('click', finishReduced);
-      if (exitMode !== 'hold') introTimers.push(setTimeout(finishReduced, autoDelayMs));
-      return;
-    }
-
-    // Offscreen volumetric mist veil, specular blade glint & pre-rendered soft cloud/eraser sprites
-    const veilCanvas = document.createElement('canvas');
-    const veilCtx = veilCanvas.getContext('2d');
-    const glintCanvas = document.createElement('canvas');
-    const glintCtx = glintCanvas.getContext('2d');
-    const cloudSprites = [];
-    const cloudConfigs = [
-      { r: 165, g: 192, b: 186, lobes: 7 },
-      { r: 122, g: 158, b: 154, lobes: 6 },
-      { r: 205, g: 220, b: 215, lobes: 8 },
-      { r: 44,  g: 74,  b: 76,  lobes: 6 }
-    ];
-    cloudConfigs.forEach((cfg, idx) => {
-      const c = document.createElement('canvas');
-      const sz = 256;
-      c.width = sz; c.height = sz;
-      const g = c.getContext('2d');
-      for (let i = 0; i < cfg.lobes; i++) {
-        const ang = (i / cfg.lobes) * Math.PI * 2 + idx * 0.7;
-        const dist = i === 0 ? 0 : 28 + ((i * 23 + idx * 17) % 34);
-        const cx = sz * 0.5 + Math.cos(ang) * dist;
-        const cy = sz * 0.5 + Math.sin(ang) * dist * 0.65;
-        const rad = 64 + ((i * 19 + idx * 11) % 36);
-        const grad = g.createRadialGradient(cx, cy, 4, cx, cy, rad);
-        grad.addColorStop(0, `rgba(${cfg.r},${cfg.g},${cfg.b},0.32)`);
-        grad.addColorStop(0.5, `rgba(${cfg.r},${cfg.g},${cfg.b},0.13)`);
-        grad.addColorStop(1, `rgba(${cfg.r},${cfg.g},${cfg.b},0)`);
-        g.fillStyle = grad;
-        g.beginPath();
-        g.arc(cx, cy, rad, 0, Math.PI * 2);
-        g.fill();
-      }
-      cloudSprites.push(c);
-    });
-
-    // Safari/WebKit-native soft radial cloud eraser (mathematically seamless volumetric mist opening)
-    const eraserSprite = document.createElement('canvas');
-    {
-      const sz = 160;
-      eraserSprite.width = sz; eraserSprite.height = sz;
-      const g = eraserSprite.getContext('2d');
-      const rg = g.createRadialGradient(sz * 0.5, sz * 0.5, sz * 0.02, sz * 0.5, sz * 0.5, sz * 0.5);
-      rg.addColorStop(0, 'rgba(0,0,0,1)');
-      rg.addColorStop(0.38, 'rgba(0,0,0,1)');
-      rg.addColorStop(0.68, 'rgba(0,0,0,0.48)');
-      rg.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = rg;
-      g.fillRect(0, 0, sz, sz);
-    }
-
-    let W = window.innerWidth || 390;
-    let H = window.innerHeight || 844;
-    let dpr = Math.min(window.devicePixelRatio || 2, 2);
-    let dustMotes = [];
-    let cloudPuffs = [];
-    const mistRipParticles = [];
-    const swordTrail = [];
-
-    function initEntities() {
-      dustMotes = [];
-      for (let i = 0; i < 32; i++) {
-        dustMotes.push({
-          x: Math.random() * W,
-          y: Math.random() * H,
-          r: 0.9 + Math.random() * 1.9,
-          vx: (Math.random() - 0.5) * 8,
-          vy: -5 - Math.random() * 11,
-          a: 0.16 + Math.random() * 0.42,
-          warm: Math.random() > 0.65,
-          ph: Math.random() * Math.PI * 2
-        });
-      }
-      cloudPuffs = [];
-      for (let i = 0; i < 22; i++) {
-        const layer = i < 8 ? 0 : (i < 16 ? 1 : 2);
-        cloudPuffs.push({
-          layer,
-          sprite: (i + layer) % cloudSprites.length,
-          x: (i / 22) * (W + 260) - 130 + (Math.random() - 0.5) * 60,
-          y: layer === 0 ? H * (0.28 + Math.random() * 0.42)
-            : layer === 1 ? H * (0.14 + Math.random() * 0.72)
-            : H * (0.54 + Math.random() * 0.36),
-          sx: (layer === 2 ? 1.55 : 2.05) + Math.random() * 1.25,
-          sy: (layer === 2 ? 0.85 : 1.05) + Math.random() * 0.55,
-          speed: (layer === 0 ? 7 : layer === 1 ? 14 : 21) * (i % 2 === 0 ? 1 : -0.65),
-          alpha: layer === 0 ? 0.46 : layer === 1 ? 0.64 : 0.44
-        });
-      }
-    }
-
-    function resize() {
-      W = window.innerWidth || 390;
-      H = window.innerHeight || 844;
-      dpr = Math.min(window.devicePixelRatio || 2, 2);
-      cv.width = Math.round(W * dpr);
-      cv.height = Math.round(H * dpr);
-      veilCanvas.width = Math.round(W * dpr);
-      veilCanvas.height = Math.round(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      veilCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      initEntities();
-    }
-    resize();
-
-    const onResize = () => resize();
-    let pointerX = 0, pointerY = 0, smoothPX = 0, smoothPY = 0;
-    const onPointerMove = (e) => {
-      pointerX = (e.clientX / Math.max(1, W) - 0.5) * 2;
-      pointerY = (e.clientY / Math.max(1, H) - 0.5) * 2;
-    };
-    window.addEventListener('resize', onResize, { passive: true });
-    overlay.addEventListener('pointermove', onPointerMove, { passive: true });
-    introCleanupFn = () => {
-      window.removeEventListener('resize', onResize);
-      overlay.removeEventListener('pointermove', onPointerMove);
-    };
-
-    const clamp01 = (v) => Math.max(0, Math.min(1, v));
-    const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
-    const easeInCubic = (t) => t * t * t;
-    const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-    const easeOutExpo = (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t));
-
-    // Upper-Right to Lower-Right sword cleave trajectory (贯穿划破迷雾)
-    function cutXAtY(y) {
-      const ny = y / H;
-      const startFrac = W > 560 ? 0.78 : 0.84;
-      const spanFrac = W > 560 ? 0.16 : 0.21;
-      return W * (startFrac - spanFrac * ny) + Math.sin(ny * Math.PI) * 10;
-    }
-
-    function spawnSlashSpray(x, y, vx, vy, count) {
-      for (let i = 0; i < count; i++) {
-        const side = Math.random() > 0.35 ? -1 : 1;
-        const spd = 45 + Math.random() * 190;
-        mistRipParticles.push({
-          x: x + (Math.random() - 0.5) * 14,
-          y: y + (Math.random() - 0.5) * 26,
-          vx: side * spd + vx * 0.08,
-          vy: (Math.random() - 0.5) * 70 + vy * 0.14,
-          r: 3 + Math.random() * 14,
-          life: 0,
-          maxLife: 0.42 + Math.random() * 0.50,
-          isInk: Math.random() < 0.26,
-          isGold: Math.random() < 0.14
-        });
-      }
-    }
-
-    function drawMountainRidge(g, baseY, amp, freq, seed, color) {
-      g.beginPath();
-      g.moveTo(-20, H + 10);
-      for (let x = -20; x <= W + 20; x += 16) {
-        const y = baseY
-          - Math.sin(x * freq + seed) * amp * 0.62
-          - Math.sin(x * freq * 2.3 + seed * 1.7) * amp * 0.26
-          - Math.cos(x * freq * 0.45 + seed * 0.5) * amp * 0.34;
-        g.lineTo(x, y);
-      }
-      g.lineTo(W + 20, H + 10);
-      g.closePath();
-      g.fillStyle = color;
-      g.fill();
-    }
-
-    function drawInkWorld(g, t, px, py) {
-      const sky = g.createLinearGradient(0, 0, W * 0.3, H);
-      sky.addColorStop(0, '#091517');
-      sky.addColorStop(0.36, '#12272A');
-      sky.addColorStop(0.72, '#1E3C3C');
-      sky.addColorStop(1, '#102122');
-      g.fillStyle = sky;
-      g.fillRect(0, 0, W, H);
-
-      const moonX = W * 0.72 + px * 10;
-      const moonY = H * 0.24 + py * 8;
-      const glow = g.createRadialGradient(moonX, moonY, 8, moonX, moonY, W * 0.65);
-      glow.addColorStop(0, 'rgba(218, 236, 226, 0.30)');
-      glow.addColorStop(0.32, 'rgba(130, 184, 174, 0.14)');
-      glow.addColorStop(0.7, 'rgba(42, 86, 86, 0.05)');
-      glow.addColorStop(1, 'rgba(10, 22, 24, 0)');
-      g.fillStyle = glow;
-      g.fillRect(0, 0, W, H);
-
-      // Silky feathered diagonal god-rays (晨曦透雾)
-      g.save();
-      g.globalCompositeOperation = 'screen';
-      for (let i = 0; i < 3; i++) {
-        const rx = W * (0.38 + i * 0.24) + Math.sin(t * 0.35 + i) * 14 + px * 8;
-        const rw = 90 + i * 32;
-        g.save();
-        g.translate(rx, -20);
-        g.rotate(0.20);
-        const rg = g.createLinearGradient(-rw * 0.5, 0, rw * 0.5, 0);
-        rg.addColorStop(0, 'rgba(204, 234, 224, 0)');
-        rg.addColorStop(0.5, 'rgba(204, 234, 224, 0.085)');
-        rg.addColorStop(1, 'rgba(204, 234, 224, 0)');
-        g.fillStyle = rg;
-        g.fillRect(-rw * 0.5, 0, rw, H * 0.78);
-        g.restore();
-      }
-      g.restore();
-
-      drawMountainRidge(g, H * 0.62 + py * 6, 48, 0.0085, 1.2 + px * 0.04, 'rgba(26, 52, 54, 0.72)');
-      drawMountainRidge(g, H * 0.73 + py * 12, 62, 0.011, 3.8 + px * 0.08, 'rgba(15, 34, 36, 0.84)');
-      drawMountainRidge(g, H * 0.86 + py * 16, 44, 0.014, 6.2 + px * 0.12, 'rgba(9, 20, 22, 0.92)');
-    }
-
-    function drawCloudLayer(g, layerIdx, dt, px, py, driftBoost) {
-      for (const p of cloudPuffs) {
-        if (p.layer !== layerIdx) continue;
-        p.x += p.speed * dt * (1 + driftBoost);
-        if (p.x > W + 240) p.x = -240;
-        if (p.x < -240) p.x = W + 240;
-        const sp = cloudSprites[p.sprite];
-        const w = 195 * p.sx;
-        const h = 142 * p.sy;
-        const par = (layerIdx + 1) * 7;
-        g.save();
-        g.globalAlpha = p.alpha;
-        g.drawImage(sp, p.x - w * 0.5 + px * par, p.y - h * 0.5 + py * par * 0.5, w, h);
-        g.restore();
-      }
-    }
-
-    function drawAnimeSword(targetCtx, cx, cy, heightPx, rotRad, scaleX, alpha, glintProgress, auraStrength, shadowAlpha) {
-      if (!swordImg.complete || !swordImg.naturalWidth) return;
-      const aspect = swordImg.naturalWidth / swordImg.naturalHeight;
-      const sw = heightPx * aspect;
-      const sh = heightPx;
-
-      targetCtx.save();
-      targetCtx.translate(cx, cy);
-      targetCtx.rotate(rotRad);
-      targetCtx.scale(scaleX, 1);
-      targetCtx.globalAlpha = alpha;
-
-      if (auraStrength > 0.01) {
-        const aura = targetCtx.createRadialGradient(0, -sh * 0.14, 2, 0, -sh * 0.14, sw * 2.2);
-        aura.addColorStop(0, `rgba(176, 232, 214, ${0.22 * auraStrength})`);
-        aura.addColorStop(0.45, `rgba(110, 178, 166, ${0.09 * auraStrength})`);
-        aura.addColorStop(1, 'rgba(110, 178, 166, 0)');
-        targetCtx.fillStyle = aura;
-        targetCtx.beginPath();
-        targetCtx.ellipse(0, -sh * 0.08, sw * 1.9, sh * 0.46, 0, 0, Math.PI * 2);
-        targetCtx.fill();
-      }
-
-      if (shadowAlpha > 0) {
-        targetCtx.shadowColor = `rgba(4, 12, 14, ${shadowAlpha})`;
-        targetCtx.shadowBlur = 18;
-        targetCtx.shadowOffsetX = -6;
-        targetCtx.shadowOffsetY = 10;
-      }
-
-      targetCtx.drawImage(swordImg, -sw * 0.5, -sh * 0.5, sw, sh);
-      targetCtx.shadowColor = 'transparent';
-      targetCtx.shadowBlur = 0;
-
-      if (glintProgress >= 0 && glintProgress <= 1) {
-        const gw = Math.max(4, Math.ceil(sw));
-        const gh = Math.max(4, Math.ceil(sh));
-        if (glintCanvas.width !== gw || glintCanvas.height !== gh) {
-          glintCanvas.width = gw;
-          glintCanvas.height = gh;
-        }
-        glintCtx.clearRect(0, 0, gw, gh);
-        glintCtx.globalCompositeOperation = 'source-over';
-        glintCtx.drawImage(swordImg, 0, 0, gw, gh);
-        glintCtx.globalCompositeOperation = 'source-in';
-        const bandY = gh * (0.72 - glintProgress * 0.88);
-        const lg = glintCtx.createLinearGradient(0, bandY - 38, gw, bandY + 38);
-        lg.addColorStop(0, 'rgba(255,255,255,0)');
-        lg.addColorStop(0.45, 'rgba(225, 252, 245, 0.34)');
-        lg.addColorStop(0.5, 'rgba(255, 255, 255, 0.62)');
-        lg.addColorStop(0.55, 'rgba(218, 248, 240, 0.28)');
-        lg.addColorStop(1, 'rgba(255,255,255,0)');
-        glintCtx.fillStyle = lg;
-        glintCtx.fillRect(0, 0, gw, gh);
-
-        targetCtx.globalCompositeOperation = 'lighter';
-        targetCtx.globalAlpha = alpha * 0.65;
-        targetCtx.drawImage(glintCanvas, -sw * 0.5, -sh * 0.5, sw, sh);
-      }
-      targetCtx.restore();
-    }
-
-    let phase = 'idle';
-    let animTime = 0;
-    let elapsedIdle = 0;
-    let slashT = 0;
-    let impactTriggered = false;
-    let homeRevealed = false;
-    let prevPlungeY = -999;
-
-    function getSwordPose(tIdle, tSlash) {
-      const hoverXFrac = W > 560 ? 0.68 : 0.74;
-      const baseX = W * hoverXFrac + smoothPX * 14;
-      const baseY = H * 0.49 + Math.sin(tIdle * 1.65) * 9.5 + smoothPY * 10;
-      const baseRot = -0.22 + Math.sin(tIdle * 1.15) * 0.032 + smoothPX * 0.05;
-      const baseH = Math.min(H * 0.52, 410);
-
-      if (phase === 'idle') {
-        return {
-          x: baseX, y: baseY, h: baseH, rot: baseRot,
-          scaleX: 1 - Math.abs(Math.sin(tIdle * 0.9)) * 0.045,
-          alpha: 1, visible: true,
-          aura: 0.85 + Math.sin(tIdle * 2.2) * 0.15,
-          plungeProgress: 0
-        };
-      }
-      if (tSlash < 0.12) {
-        const p = tSlash / 0.12;
-        const vib = Math.sin(tSlash * 150) * (1 - p * 0.3) * 2.6;
-        return {
-          x: baseX + vib, y: baseY + p * 10, h: baseH * (1 + p * 0.03),
-          rot: baseRot - p * 0.12, scaleX: 1, alpha: 1, visible: true,
-          aura: 1.0 + p * 0.6, plungeProgress: 0
-        };
-      }
-      if (tSlash < 0.38) {
-        const p = easeInCubic((tSlash - 0.12) / 0.26);
-        const x = baseX + (W * 0.90 - baseX) * p;
-        const y = (baseY + 10) + (-H * 0.34 - (baseY + 10)) * p;
-        const rot = (baseRot - 0.12) + (0.36 - (baseRot - 0.12)) * easeOutCubic(p);
-        return {
-          x, y, h: baseH * (1.03 - p * 0.14), rot,
-          scaleX: 1 - p * 0.08,
-          alpha: 1 - Math.max(0, (p - 0.78) / 0.22),
-          visible: true, aura: 1.3, plungeProgress: 0
-        };
-      }
-      if (tSlash < 0.46) {
-        return {
-          x: W * 0.88, y: -H * 0.26, h: baseH * 1.12, rot: Math.PI + 0.24,
-          scaleX: 1, alpha: 0, visible: false, aura: 1.2, plungeProgress: 0
-        };
-      }
-      if (tSlash < 0.80) {
-        const raw = (tSlash - 0.46) / 0.34;
-        const p = easeOutCubic(raw);
-        const y = -H * 0.24 + (H * 1.48) * p;
-        const x = cutXAtY(Math.max(0, Math.min(H, y)));
-        return {
-          x, y, h: baseH * (1.16 + Math.sin(raw * Math.PI) * 0.08),
-          rot: Math.PI + 0.21, scaleX: 1.02,
-          alpha: raw > 0.82 ? Math.max(0, 1 - (raw - 0.82) / 0.18) : 1,
-          visible: true, aura: 1.35,
-          plungeProgress: clamp01((y + H * 0.08) / (H * 1.16))
-        };
-      }
-      return {
-        x: cutXAtY(H) - 10, y: H * 1.3, h: baseH, rot: Math.PI + 0.21,
-        scaleX: 1, alpha: 0, visible: false, aura: 0, plungeProgress: 1
-      };
-    }
-
-    function carveMistOpening(g, tSlash, plungeProgress) {
-      if (tSlash < 0.46 || plungeProgress <= 0.01) return;
-      const maxY = plungeProgress * (H + 40);
-      const openElapsed = Math.max(0, tSlash - 0.54);
-      const openProg = easeInOutCubic(clamp01(openElapsed / 0.88));
-
-      const leftSweep = W * 1.32 * Math.pow(openProg, 1.04);
-      const rightSweep = W * 0.62 * easeOutCubic(openProg);
-      const seamHalf = 6 + 14 * Math.sin(Math.min(1, plungeProgress) * Math.PI * 0.5);
-
-      const leftEdgePts = [];
-      const rightEdgePts = [];
-      for (let y = -24; y <= maxY + 24; y += 22) {
-        const cx = cutXAtY(Math.max(0, Math.min(H, y)));
-        const lag = (y / H) * 58 * (1 - openProg);
-        const wobbleL = Math.cos(y * 0.018 - tSlash * 3.4) * (8 + openProg * 18);
-        const wobbleR = Math.sin(y * 0.020 + tSlash * 3.8) * (8 + openProg * 16);
-        leftEdgePts.push({ x: cx - seamHalf - Math.max(0, leftSweep - lag) + wobbleL, y });
-        rightEdgePts.push({ x: cx + seamHalf + rightSweep + wobbleR, y });
-      }
-
-      g.save();
-      g.globalCompositeOperation = 'destination-out';
-      const stampSize = 112 + openProg * 140;
-      if (openProg > 0.04) {
-        g.beginPath();
-        for (let i = 0; i < rightEdgePts.length; i++) {
-          const pt = rightEdgePts[i];
-          if (i === 0) g.moveTo(pt.x, pt.y);
-          else g.lineTo(pt.x, pt.y);
-        }
-        for (let i = leftEdgePts.length - 1; i >= 0; i--) {
-          g.lineTo(leftEdgePts[i].x, leftEdgePts[i].y);
-        }
-        g.closePath();
-        g.fillStyle = 'rgba(0,0,0,1)';
-        g.fill();
-      }
-      for (let i = 0; i < leftEdgePts.length; i++) {
-        const lp = leftEdgePts[i];
-        const rp = rightEdgePts[i];
-        const szL = stampSize * (0.88 + 0.24 * Math.sin(i * 1.7 + tSlash * 2));
-        const szR = stampSize * (0.85 + 0.22 * Math.cos(i * 1.5 - tSlash * 2));
-        g.drawImage(eraserSprite, lp.x - szL * 0.5, lp.y - szL * 0.5, szL, szL);
-        g.drawImage(eraserSprite, rp.x - szR * 0.5, rp.y - szR * 0.5, szR, szR);
-      }
-      g.restore();
-
-      if (openProg > 0.03 && openProg < 0.94) {
-        const edgeAlpha = Math.sin(openProg * Math.PI) * 0.62;
-        g.save();
-        g.globalCompositeOperation = 'source-atop';
-        for (let i = 0; i < leftEdgePts.length; i += 2) {
-          const lp = leftEdgePts[i];
-          const rp = rightEdgePts[i];
-          g.globalAlpha = edgeAlpha;
-          g.drawImage(cloudSprites[i % 2 === 0 ? 2 : 0], lp.x - 105, lp.y - 78, 175, 145);
-          if (rp.x < W + 60) {
-            g.globalAlpha = edgeAlpha * 0.72;
-            g.drawImage(cloudSprites[2], rp.x - 60, rp.y - 72, 160, 135);
-          }
-        }
-        g.restore();
-      }
-    }
-
-    function drawInkWindSlashWake(targetCtx, tSlash, plungeProgress) {
-      if (tSlash < 0.46 || tSlash > 1.02) return;
-      const fade = tSlash < 0.72
-        ? clamp01((tSlash - 0.46) / 0.14)
-        : clamp01(1 - (tSlash - 0.72) / 0.30);
-      if (fade <= 0.01) return;
-
-      const tipY = Math.min(H + 30, plungeProgress * (H + 60));
-      const tailY = Math.max(-20, tipY - H * 0.78);
-
-      targetCtx.save();
-      targetCtx.beginPath();
-      for (let y = tailY; y <= tipY; y += 12) {
-        const frac = (y - tailY) / Math.max(1, tipY - tailY);
-        const halfW = Math.sin(frac * Math.PI) * 13 * fade;
-        const x = cutXAtY(y) + halfW;
-        if (y === tailY) targetCtx.moveTo(x, y);
-        else targetCtx.lineTo(x, y);
-      }
-      for (let y = tipY; y >= tailY; y -= 12) {
-        const frac = (y - tailY) / Math.max(1, tipY - tailY);
-        const halfW = Math.sin(frac * Math.PI) * 13 * fade;
-        targetCtx.lineTo(cutXAtY(y) - halfW, y);
-      }
-      targetCtx.closePath();
-      const windGrad = targetCtx.createLinearGradient(0, tailY, 0, tipY);
-      windGrad.addColorStop(0, 'rgba(180, 214, 208, 0)');
-      windGrad.addColorStop(0.55, `rgba(216, 238, 232, ${0.34 * fade})`);
-      windGrad.addColorStop(0.88, `rgba(244, 252, 249, ${0.56 * fade})`);
-      windGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      targetCtx.fillStyle = windGrad;
-      targetCtx.fill();
-
-      targetCtx.beginPath();
-      for (let y = tailY; y <= tipY; y += 12) {
-        const frac = (y - tailY) / Math.max(1, tipY - tailY);
-        const halfW = Math.sin(frac * Math.PI) * 2.6 * fade;
-        const x = cutXAtY(y) + halfW;
-        if (y === tailY) targetCtx.moveTo(x, y);
-        else targetCtx.lineTo(x, y);
-      }
-      for (let y = tipY; y >= tailY; y -= 12) {
-        const frac = (y - tailY) / Math.max(1, tipY - tailY);
-        const halfW = Math.sin(frac * Math.PI) * 2.6 * fade;
-        targetCtx.lineTo(cutXAtY(y) - halfW, y);
-      }
-      targetCtx.closePath();
-      targetCtx.fillStyle = `rgba(14, 34, 36, ${0.65 * fade})`;
-      targetCtx.fill();
-
-      targetCtx.beginPath();
-      for (let y = tailY + 24; y <= tipY; y += 12) {
-        const x = cutXAtY(y) + 1.5;
-        if (y === tailY + 24) targetCtx.moveTo(x, y);
-        else targetCtx.lineTo(x, y);
-      }
-      targetCtx.strokeStyle = `rgba(245, 255, 252, ${0.82 * fade})`;
-      targetCtx.lineWidth = 1.25;
-      targetCtx.stroke();
-      targetCtx.restore();
-    }
-
-    let slashStartTs = 0;
-
-    function triggerSlash() {
-      if (phase !== 'idle') return;
-      phase = 'leaving';
-      slashT = 0;
-      slashStartTs = performance.now();
-      overlay.style.pointerEvents = 'none';
-      overlay.classList.add('is-xa-leaving');
-      introTimers.forEach((id) => clearTimeout(id));
-      introTimers = [];
-      // Hard wall-clock safety net so even throttled/background tabs finish cleanly
-      introTimers.push(setTimeout(() => {
-        if (overlay.parentNode) {
-          phase = 'done';
-          cleanupIntroAnimation();
-          viewContainer.classList.remove('is-intro-underlay');
-          viewContainer.classList.remove('is-intro-settled');
-        }
-      }, 1780));
-    }
-
-    let lastTs = performance.now();
-    const idleStartTs = lastTs;
-    const autoDelaySec = autoDelayMs / 1000;
-
-    function tick(now) {
-      if (!overlay.parentNode) return;
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
-      lastTs = now;
-      animTime += dt;
-
-      smoothPX += (pointerX - smoothPX) * Math.min(1, dt * 5.5);
-      smoothPY += (pointerY - smoothPY) * Math.min(1, dt * 5.5);
-
-      if (phase === 'idle') {
-        elapsedIdle = (now - idleStartTs) / 1000;
-        if (exitMode !== 'hold') {
-          const prog = clamp01(elapsedIdle / autoDelaySec);
-          if (autoBarFill) autoBarFill.style.width = `${prog * 100}%`;
-          if (elapsedIdle >= autoDelaySec) triggerSlash();
-        }
-      } else if (phase === 'leaving') {
-        slashT = Math.max(0, (now - slashStartTs) / 1000);
-        if (!impactTriggered && slashT >= 0.52) {
-          impactTriggered = true;
-          if (appShell) {
-            appShell.classList.add('is-sword-impact');
-            setTimeout(() => appShell.classList.remove('is-sword-impact'), 240);
-          }
-        }
-        if (!homeRevealed && slashT >= 0.62) {
-          homeRevealed = true;
-          viewContainer.classList.remove('is-intro-underlay');
-          viewContainer.classList.add('is-intro-settled');
-        }
-        if (slashT >= 1.54) {
-          phase = 'done';
-          cleanupIntroAnimation();
-          viewContainer.classList.remove('is-intro-settled');
-          return;
-        }
-      }
-
-      const pose = getSwordPose(animTime, slashT);
-
-      let shakeX = 0, shakeY = 0;
-      if (phase === 'leaving' && slashT > 0.50 && slashT < 0.78) {
-        const sp = (slashT - 0.50) / 0.28;
-        const amp = (1 - sp) * 2.8;
-        shakeX = Math.sin(slashT * 92) * amp;
-        shakeY = Math.cos(slashT * 78) * amp * 0.7;
-      }
-
-      veilCtx.clearRect(0, 0, W, H);
-      const mistAlpha = phase === 'leaving' && slashT > 1.18
-        ? clamp01(1 - (slashT - 1.18) / 0.34)
-        : 1;
-
-      veilCtx.save();
-      veilCtx.globalAlpha = mistAlpha;
-      drawInkWorld(veilCtx, animTime, smoothPX, smoothPY);
-      drawCloudLayer(veilCtx, 0, dt, smoothPX, smoothPY, phase === 'leaving' ? 1.8 : 0);
-      drawCloudLayer(veilCtx, 1, dt, smoothPX, smoothPY, phase === 'leaving' ? 2.4 : 0);
-
-      for (const m of dustMotes) {
-        m.x += (m.vx + Math.sin(animTime + m.ph) * 4) * dt;
-        m.y += m.vy * dt;
-        if (m.y < -10) { m.y = H + 10; m.x = Math.random() * W; }
-        if (m.x < -10) m.x = W + 10;
-        if (m.x > W + 10) m.x = -10;
-        const tw = 0.55 + 0.45 * Math.sin(animTime * 2.4 + m.ph);
-        veilCtx.fillStyle = m.warm
-          ? `rgba(232, 214, 168, ${m.a * tw})`
-          : `rgba(186, 232, 222, ${m.a * tw})`;
-        veilCtx.beginPath();
-        veilCtx.arc(m.x + smoothPX * 10, m.y + smoothPY * 8, m.r, 0, Math.PI * 2);
-        veilCtx.fill();
-      }
-      drawCloudLayer(veilCtx, 2, dt, smoothPX, smoothPY, phase === 'leaving' ? 3.0 : 0);
-      veilCtx.restore();
-
-      if (phase === 'leaving') {
-        carveMistOpening(veilCtx, slashT, pose.plungeProgress);
-      }
-
-      ctx.clearRect(0, 0, W, H);
-      ctx.save();
-      ctx.translate(shakeX, shakeY);
-      ctx.drawImage(veilCanvas, 0, 0, W, H);
-
-      if (phase === 'leaving' && slashT < 0.28) {
-        const rp = easeOutExpo(slashT / 0.28);
-        const rx = W * (W > 560 ? 0.68 : 0.74) + smoothPX * 14;
-        const ry = H * 0.49 + 44;
-        ctx.save();
-        ctx.strokeStyle = `rgba(188, 238, 224, ${(1 - rp) * 0.55})`;
-        ctx.lineWidth = 1.4 * (1 - rp) + 0.5;
-        ctx.beginPath();
-        ctx.arc(rx, ry, 10 + rp * 72, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      if (phase === 'leaving' && pose.visible && ((slashT >= 0.13 && slashT <= 0.37) || (slashT >= 0.46 && slashT <= 0.80))) {
-        swordTrail.push({ x: pose.x, y: pose.y, h: pose.h, rot: pose.rot, scaleX: pose.scaleX, life: 0 });
-        if (swordTrail.length > 7) swordTrail.shift();
-        if (slashT >= 0.46 && slashT <= 0.78 && Math.abs(pose.y - prevPlungeY) > 10) {
-          spawnSlashSpray(pose.x, pose.y + pose.h * 0.22, -40, 320, 4);
-          prevPlungeY = pose.y;
-        }
-      } else {
-        prevPlungeY = -999;
-      }
-
-      if (phase === 'leaving') {
-        drawInkWindSlashWake(ctx, slashT, pose.plungeProgress);
-      }
-
-      for (let i = swordTrail.length - 1; i >= 0; i--) {
-        const tr = swordTrail[i];
-        tr.life += dt;
-        if (tr.life > 0.15) { swordTrail.splice(i, 1); continue; }
-        drawAnimeSword(ctx, tr.x, tr.y, tr.h, tr.rot, tr.scaleX, (1 - tr.life / 0.15) * 0.24, -1, 0, 0);
-      }
-
-      if (pose.visible) {
-        const glintCycle = (animTime % 3.4) / 0.85;
-        const glintP = phase === 'idle'
-          ? (glintCycle <= 1 ? glintCycle : -1)
-          : (slashT < 0.2 ? slashT / 0.2 : -1);
-        drawAnimeSword(ctx, pose.x, pose.y, pose.h, pose.rot, pose.scaleX, pose.alpha, glintP, pose.aura, 0.45);
-      }
-
-      if (phase === 'idle') {
-        ctx.save();
-        ctx.globalAlpha = 0.26;
-        const wx = ((animTime * 19) % (W + 260)) - 130;
-        ctx.drawImage(cloudSprites[2], wx - 110, H * 0.61, 250, 125);
-        ctx.restore();
-      }
-
-      for (let i = mistRipParticles.length - 1; i >= 0; i--) {
-        const pt = mistRipParticles[i];
-        pt.life += dt;
-        if (pt.life >= pt.maxLife) { mistRipParticles.splice(i, 1); continue; }
-        pt.x += pt.vx * dt;
-        pt.y += pt.vy * dt;
-        pt.vx *= Math.pow(0.22, dt);
-        pt.vy *= Math.pow(0.35, dt);
-        const k = 1 - pt.life / pt.maxLife;
-        if (pt.isInk) {
-          const ang = Math.atan2(pt.vy, pt.vx);
-          const len = 8 + pt.r * 1.1;
-          ctx.save();
-          ctx.translate(pt.x, pt.y);
-          ctx.rotate(ang);
-          const wg = ctx.createLinearGradient(-len, 0, len, 0);
-          wg.addColorStop(0, 'rgba(30, 68, 66, 0)');
-          wg.addColorStop(0.5, `rgba(42, 88, 84, ${0.26 * k})`);
-          wg.addColorStop(1, 'rgba(218, 240, 234, 0)');
-          ctx.strokeStyle = wg;
-          ctx.lineWidth = 1.6 * k + 0.4;
-          ctx.beginPath();
-          ctx.moveTo(-len, 0);
-          ctx.lineTo(len, 0);
-          ctx.stroke();
-          ctx.restore();
-        } else if (pt.isGold) {
-          ctx.fillStyle = `rgba(226, 202, 146, ${0.62 * k})`;
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, Math.max(0.9, pt.r * 0.14), 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          const rad = pt.r * (1.4 + (1 - k) * 1.1);
-          const g = ctx.createRadialGradient(pt.x, pt.y, 0.5, pt.x, pt.y, rad);
-          g.addColorStop(0, `rgba(226, 240, 236, ${0.32 * k})`);
-          g.addColorStop(1, 'rgba(226, 240, 236, 0)');
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, rad, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      ctx.restore();
-      introRafId = requestAnimationFrame(tick);
-    }
-
-    overlay.addEventListener('click', triggerSlash);
-    introRafId = requestAnimationFrame(tick);
   }
 
   function getSmartIntroSubtitle() {
@@ -3578,15 +2804,10 @@
     // ---------------------------------------------------------------------
     const isDark = state.theme === 'dark';
     const promptText = exitMode === 'hold'
-      ? (styleId === 'xianxia' ? '轻触屏幕 · 御剑破雾' : (styleId === 'kitty' ? '🎀 轻触屏幕 · 解开丝带进入 ♡' : '✦ 轻触屏幕 · 进入今日学习'))
+      ? (styleId === 'xianxia' ? '⚔️ 轻触屏幕 · 一剑破境进入' : (styleId === 'kitty' ? '🎀 轻触屏幕 · 解开丝带进入 ♡' : '✦ 轻触屏幕 · 进入今日学习'))
       : (exitMode === 'timed'
-        ? (styleId === 'xianxia' ? `${secStr} 秒后自动御剑破雾 · 轻触提前进入` : `${secStr} 秒后自动破幕 · 轻触提前进入`)
-        : (styleId === 'xianxia' ? '轻触屏幕 · 提前御剑破雾' : (styleId === 'kitty' ? '🎀 轻触可提前解开丝带' : '✦ 轻触跳过')));
-
-    if (styleId === 'xianxia') {
-      playXianxiaAnimeSwordIntro({ user, subText, pillText, promptText, exitMode, autoDelayMs, reduced });
-      return;
-    }
+        ? `${secStr} 秒后自动破幕 · 轻触提前进入`
+        : (styleId === 'xianxia' ? '⚔️ 轻触可提前御剑破幕' : (styleId === 'kitty' ? '🎀 轻触可提前解开丝带' : '✦ 轻触跳过')));
 
     let innerHtml = '';
     if (styleId === 'xianxia') {
@@ -3619,22 +2840,22 @@
             <path d="M-10 260 L-10 214 Q42 178 98 208 Q162 238 232 204 Q306 168 372 198 L430 182 L430 260 Z" fill="url(#tiMtnNear)"/>
           </svg>
 
-          <div class="themed-intro-badge ti-rise-1" style="background:rgba(226,184,107,0.11);border:1px solid rgba(226,184,107,0.32);color:#E5C687;">
+          <div class="themed-intro-badge ti-rise-1" style="background:rgba(226,184,107,0.13);border:1px solid rgba(235,198,124,0.38);color:#F0D395;">
             <span>✦</span><span>时序仙途 · ${esc(realm)}</span><span>✦</span>
           </div>
           <div class="themed-intro-center">
             <div class="ti-formation-wrap" aria-hidden="true">
               <svg class="ti-spin-slow" viewBox="0 0 220 220" fill="none">
-                <circle cx="110" cy="110" r="102" stroke="#D8B672" stroke-width="0.8" stroke-dasharray="3 7"/>
-                <circle cx="110" cy="110" r="88" stroke="#5BC4AA" stroke-width="0.9" stroke-opacity="0.62"/>
-                <polygon points="110,16 191,157 29,157" stroke="#D8B672" stroke-width="0.65" stroke-opacity="0.38"/>
-                <polygon points="110,204 29,63 191,63" stroke="#5BC4AA" stroke-width="0.65" stroke-opacity="0.38"/>
+                <circle cx="110" cy="110" r="102" stroke="#E2C07A" stroke-width="0.85" stroke-dasharray="3 7"/>
+                <circle cx="110" cy="110" r="88" stroke="#62CEB4" stroke-width="0.9" stroke-opacity="0.65"/>
+                <polygon points="110,16 191,157 29,157" stroke="#E2C07A" stroke-width="0.7" stroke-opacity="0.42"/>
+                <polygon points="110,204 29,63 191,63" stroke="#62CEB4" stroke-width="0.7" stroke-opacity="0.42"/>
               </svg>
               <svg class="ti-spin-rev" viewBox="0 0 160 160" fill="none">
-                <circle cx="80" cy="80" r="66" stroke="#5BC4AA" stroke-width="0.9" stroke-dasharray="12 10"/>
-                <circle cx="80" cy="80" r="48" stroke="#D8B672" stroke-width="0.8" stroke-opacity="0.58"/>
+                <circle cx="80" cy="80" r="66" stroke="#62CEB4" stroke-width="0.9" stroke-dasharray="12 10"/>
+                <circle cx="80" cy="80" r="48" stroke="#E2C07A" stroke-width="0.85" stroke-opacity="0.62"/>
               </svg>
-              <!-- Realistic Forged Celadon-Steel Immortal Longsword with Dual Bevels & Swaying Tassel -->
+              <!-- Realistic Forged Celadon-Steel Immortal Longsword with Dual Bevels, Glint & Swaying Tassel -->
               <svg class="ti-sword-float" viewBox="0 0 200 200" fill="none">
                 <defs>
                   <linearGradient id="tiSteelTop" x1="56" y1="144" x2="176" y2="24" gradientUnits="userSpaceOnUse">
@@ -3656,13 +2877,14 @@
                   </linearGradient>
                 </defs>
                 <!-- Subtle Spirit Aura Behind Blade -->
-                <path d="M58 134 L178 18 L166 36 L66 142 Z" fill="#64E6C6" fill-opacity="0.16"/>
+                <path d="M58 134 L178 18 L166 36 L66 142 Z" fill="#64E6C6" fill-opacity="0.18"/>
                 <!-- Upper Metallic Bevel Facet -->
                 <path d="M62 130 L176 20 L166 24 L58 126 Z" fill="url(#tiSteelTop)"/>
                 <!-- Lower Shaded Metallic Bevel Facet -->
                 <path d="M62 130 L176 20 L172 32 L68 136 Z" fill="url(#tiSteelBot)"/>
-                <!-- Razor Center Spine & Fuller Groove -->
-                <line x1="64" y1="131" x2="174" y2="22" stroke="#FFFFFF" stroke-width="1.2" stroke-opacity="0.92"/>
+                <!-- Razor Center Spine, Traveling Cold-Steel Shimmer & Fuller Groove -->
+                <line x1="64" y1="131" x2="174" y2="22" stroke="#FFFFFF" stroke-width="1.2" stroke-opacity="0.88"/>
+                <line class="ti-blade-shimmer" x1="62" y1="133" x2="176" y2="20" stroke="#FFF9E6" stroke-width="2.6" stroke-linecap="round"/>
                 <line x1="72" y1="123" x2="132" y2="63" stroke="#1E4A44" stroke-width="1" stroke-opacity="0.55"/>
                 <!-- Carved Lotus Bronze-Gold Crossguard -->
                 <path d="M42 114 C50 124 54 128 62 134 C68 140 72 146 82 154 L76 159 C66 152 60 146 54 140 C48 134 42 128 36 120 Z" fill="url(#tiBronzeGold)"/>
@@ -3680,11 +2902,11 @@
                 </g>
               </svg>
             </div>
-            <h2 class="themed-intro-title ti-rise-1" style="color:#F8F1DE;letter-spacing:0.06em;text-shadow:0 4px 24px rgba(83,210,178,0.34);">道友 ${esc(user.name)}</h2>
-            <div class="themed-intro-sub ti-rise-2" style="color:#9FD3C5;letter-spacing:0.08em;">${esc(subText)}</div>
-            <div class="themed-intro-pill ti-rise-3 tabular" style="background:rgba(255,255,255,0.07);border:1px solid rgba(226,184,107,0.28);color:#ECE0C0;">${esc(pillText)}</div>
+            <h2 class="themed-intro-title ti-rise-1" style="color:#FAF3E2;letter-spacing:0.06em;text-shadow:0 4px 24px rgba(83,210,178,0.34);">道友 ${esc(user.name)}</h2>
+            <div class="themed-intro-sub ti-rise-2" style="color:#A8DACB;letter-spacing:0.08em;">${esc(subText)}</div>
+            <div class="themed-intro-pill ti-rise-3 tabular" style="background:rgba(255,255,255,0.08);border:1px solid rgba(232,194,120,0.32);color:#F0E4C6;">${esc(pillText)}</div>
           </div>
-          <div class="themed-intro-prompt" style="color:#E5C687;">${esc(promptText)}</div>
+          <div class="themed-intro-prompt" style="color:#EBD094;">${esc(promptText)}</div>
         </div>
       `;
     } else if (styleId === 'kitty') {
@@ -3786,18 +3008,41 @@
     viewContainer.classList.add('is-intro-underlay');
     document.body.appendChild(overlay);
 
-    // 60fps Offline Canvas Particle, Drifting Mist & Energy Engine
+    // 60-120fps Offline Canvas Particle, Drifting Mist & Energy Engine
     const cv = overlay.querySelector('#themed-intro-canvas');
     const cctx = cv ? cv.getContext('2d') : null;
     const swordLayer = overlay.querySelector('#themed-intro-sword-layer');
     let cw = window.innerWidth || 375;
     let ch = window.innerHeight || 667;
-    if (cv && cctx) {
-      const dpr = Math.min(window.devicePixelRatio || 2, 2);
-      cv.width = cw * dpr;
-      cv.height = ch * dpr;
-      cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    function syncCanvasSize() {
+      cw = window.innerWidth || 375;
+      ch = window.innerHeight || 667;
+      if (cv && cctx) {
+        const dpr = Math.min(window.devicePixelRatio || 2, 2);
+        cv.width = Math.round(cw * dpr);
+        cv.height = Math.round(ch * dpr);
+        cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
     }
+    syncCanvasSize();
+    const onIntroResize = () => syncCanvasSize();
+    const formationEls = styleId === 'xianxia' ? Array.from(overlay.querySelectorAll('.ti-formation-wrap')) : [];
+    const onIntroPointerMove = (e) => {
+      if (!formationEls.length || reduced) return;
+      const dx = ((e.clientX / Math.max(1, cw)) - 0.5) * 10;
+      const dy = ((e.clientY / Math.max(1, ch)) - 0.5) * 8;
+      formationEls.forEach((el) => {
+        el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+      });
+    };
+    window.addEventListener('resize', onIntroResize, { passive: true });
+    if (formationEls.length && !reduced) {
+      overlay.addEventListener('pointermove', onIntroPointerMove, { passive: true });
+    }
+    introCleanupFn = () => {
+      window.removeEventListener('resize', onIntroResize);
+      overlay.removeEventListener('pointermove', onIntroPointerMove);
+    };
 
     const particles = [];
     const mistBands = [];
@@ -4057,15 +3302,15 @@
 
       for (let i = ripples.length - 1; i >= 0; i--) {
         const rp = ripples[i];
-        rp.r += (rp.maxR - rp.r) * 0.13 + 8;
-        rp.alpha -= 0.034;
+        rp.r += (rp.maxR - rp.r) * 0.13 + (rp.speed || 8);
+        rp.alpha -= (rp.decay || 0.034);
         if (rp.alpha <= 0) { ripples.splice(i, 1); continue; }
         cctx.save();
         cctx.globalAlpha = rp.alpha;
-        cctx.strokeStyle = '#0A84FF';
-        cctx.shadowColor = '#9E6BFF';
+        cctx.strokeStyle = rp.stroke || '#0A84FF';
+        cctx.shadowColor = rp.glow || '#9E6BFF';
         cctx.shadowBlur = 18;
-        cctx.lineWidth = 3;
+        cctx.lineWidth = rp.lineWidth || 3;
         cctx.beginPath();
         cctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
         cctx.stroke();
@@ -4077,7 +3322,7 @@
       introRafId = requestAnimationFrame(renderFrame);
     }
 
-    const finishThemed = () => {
+    const finishThemed = (evt) => {
       if (phase !== 'playing') return;
       phase = 'exiting';
       introTimers.forEach((id) => clearTimeout(id));
@@ -4085,10 +3330,16 @@
       overlay.style.pointerEvents = 'none';
 
       if (styleId === 'xianxia') {
-        // Phase 1 (0-115ms): Sword Draw Anticipation + Anamorphic Star Glint
+        // Phase 1 (0-115ms): Sword Draw Anticipation + Tactile Jade-Gold Tap Ripple + Anamorphic Star Glint
         overlay.classList.add('is-sword-draw');
         if (!reduced) {
           flares.push({ x: cw * 0.5, y: ch * 0.36, life: 0, alpha: 0 });
+          const tx = (evt && typeof evt.clientX === 'number') ? evt.clientX : cw * 0.5;
+          const ty = (evt && typeof evt.clientY === 'number') ? evt.clientY : ch * 0.44;
+          ripples.push({
+            x: tx, y: ty, r: 8, maxR: 135, alpha: 0.72,
+            stroke: '#EBD094', glow: '#67D9BE', lineWidth: 2, speed: 5, decay: 0.038
+          });
         }
 
         // Phase 2 (115ms): High-speed Forged Longsword Slash + Ink & Ember Burst
